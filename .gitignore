@@ -1,0 +1,72 @@
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+secrets/
+!secrets/.gitkeep
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.json.key
+*-credentials.json
+*.secret
+
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Media sources (videos / audio inputs)
+media/*
+!media/.gitkeep
+
+# Dictionary sources (origin JSON/SQL — not committed)
+dictionary-sources/*
+!dictionary-sources/.gitkeep
+
+# Extracted audio
+audio/*
+!audio/.gitkeep
+
+# Subtitle / stats outputs
+subtitles/*
+!subtitles/.gitkeep
+
+# Resulting dictionaries ARE tracked (except scratch)
+dictionaries/*
+!dictionaries/.gitkeep
+!dictionaries/*.json
+
+# Legacy share/ (unused)
+share/
+
+# Media extensions anywhere
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.m4v
+*.mpeg
+*.mpg
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.aac
+*.ogg
+
+# Pipeline outputs anywhere
+*.srt
+*.stats.json
+
+# Logs / temp
+*.log
+*.tmp
+tmp/
+temp/
