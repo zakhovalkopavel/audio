@@ -1,0 +1,9 @@
+# Pins must match .env — installed via Dockerfile build args from .env
+torch==2.5.1
+faster-whisper==1.2.1
+transformers==4.46.3
+sentencepiece==0.2.0
+protobuf==5.28.3
+huggingface_hub==0.26.5
+av==13.1.0
+google-cloud-speech==2.30.0

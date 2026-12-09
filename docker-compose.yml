@@ -1,0 +1,56 @@
+services:
+  whisper-subs:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION}
+        DEBIAN_SUITE: ${DEBIAN_SUITE}
+        TORCH_VERSION: ${TORCH_VERSION}
+        FASTER_WHISPER_VERSION: ${FASTER_WHISPER_VERSION}
+        TRANSFORMERS_VERSION: ${TRANSFORMERS_VERSION}
+        SENTENCEPIECE_VERSION: ${SENTENCEPIECE_VERSION}
+        PROTOBUF_VERSION: ${PROTOBUF_VERSION}
+        HUGGINGFACE_HUB_VERSION: ${HUGGINGFACE_HUB_VERSION}
+        AV_VERSION: ${AV_VERSION}
+        GOOGLE_CLOUD_SPEECH_VERSION: ${GOOGLE_CLOUD_SPEECH_VERSION}
+        WHISPER_MODEL: ${WHISPER_MODEL}
+        NLLB_MODEL: ${NLLB_MODEL}
+        MODELS_DIR: ${MODELS_DIR}
+    image: whisper-subs:local
+    env_file:
+      - .env
+    environment:
+      ASR_BACKEND: ${ASR_BACKEND}
+      WHISPER_MODEL: ${WHISPER_MODEL}
+      NLLB_MODEL: ${NLLB_MODEL}
+      COMPUTE_TYPE: ${COMPUTE_TYPE}
+      DEVICE: ${DEVICE}
+      MODELS_DIR: ${MODELS_DIR}
+      MEDIA_DIR: ${MEDIA_DIR}
+      DICTIONARY_SOURCES_DIR: ${DICTIONARY_SOURCES_DIR}
+      AUDIO_DIR: ${AUDIO_DIR}
+      SUBTITLES_DIR: ${SUBTITLES_DIR}
+      DICTIONARIES_DIR: ${DICTIONARIES_DIR}
+      DICTIONARY_SOURCE_PATH: ${DICTIONARY_SOURCE_PATH}
+      DICTIONARY_PATH: ${DICTIONARY_PATH}
+      DICTIONARY_MAX_PHRASES: ${DICTIONARY_MAX_PHRASES}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY}
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS}
+      GOOGLE_SPEECH_LANGUAGE: ${GOOGLE_SPEECH_LANGUAGE}
+      GOOGLE_SPEECH_ALT_LANGUAGES: ${GOOGLE_SPEECH_ALT_LANGUAGES}
+      GOOGLE_SPEECH_MODEL: ${GOOGLE_SPEECH_MODEL}
+      GOOGLE_SPEECH_ENHANCED: ${GOOGLE_SPEECH_ENHANCED}
+      GOOGLE_PHRASE_BOOST: ${GOOGLE_PHRASE_BOOST}
+      PYTHONPATH: /app
+    volumes:
+      - ./media:/media
+      - ./dictionary-sources:/dictionary-sources
+      - ./audio:/audio
+      - ./subtitles:/subtitles
+      - ./dictionaries:/dictionaries
+      - ./app:/app/app
+      - ./secrets:/secrets:ro
+    working_dir: /app
+    entrypoint: ["sleep", "infinity"]
+    restart: unless-stopped
