@@ -6,13 +6,15 @@ import sys
 from pathlib import Path
 
 from app.dictionary import build_resulting_dictionary
+from app.dictionary_formats import build_all_model_dictionaries
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "Build a model-ready dictionary under dictionaries/ "
-            "from a file in dictionary-sources/."
+            "Build the shared phrases dictionary under dictionaries/ "
+            "from a file in dictionary-sources/. "
+            "Per-model formats are derived at ASR time."
         )
     )
     parser.add_argument(
@@ -25,13 +27,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--output",
         type=Path,
         default=None,
-        help="Resulting dictionary path (default: DICTIONARY_PATH)",
+        help="Shared phrases output path (default: DICTIONARY_PATH)",
     )
     parser.add_argument(
         "--max-phrases",
         type=int,
         default=None,
         help="Max phrases to keep (default: DICTIONARY_MAX_PHRASES or 200)",
+    )
+    parser.add_argument(
+        "--all-models",
+        action="store_true",
+        help="Also write cached per-model JSON files under DICTIONARIES_DIR",
     )
     return parser
 
@@ -63,7 +70,19 @@ def run(argv: list[str] | None = None) -> int:
         return 1
 
     path = build_resulting_dictionary(source, output, max_phrases=max_phrases)
-    print(f"Wrote {path} ({max_phrases=})")
+    print(f"Wrote {path} (shared phrases, {max_phrases=})")
+
+    if args.all_models:
+        out_dir = Path(os.environ.get("DICTIONARIES_DIR", "/dictionaries"))
+        written = build_all_model_dictionaries(
+            source,
+            output_dir=out_dir,
+            max_phrases=max_phrases,
+        )
+        for w in written:
+            print(f"Wrote {w}")
+        print(f"Also wrote {len(written)} per-model cache files")
+
     return 0
 
 

@@ -1,13 +1,13 @@
-# Audio subtitles (EN / FR / RU)
+# Audio subtitles
 
-Docker Compose pipeline: put a video in `media/`, run the container, get
-subtitles under `subtitles/` and extracted audio under `audio/`.
+Docker Compose pipeline: put a video in `media/`, run ASR, then translate.
 
-**Stack:** ffmpeg · Whisper **or** Google Speech-to-Text · NLLB translation · Make/Compose
+**Stack:** ffmpeg · prioritized ASR · NLLB translation · Make/Compose · optional Modal GPU
 
 | Doc | Purpose |
 |-----|---------|
 | [`QUICKSTART.md`](QUICKSTART.md) | Command cheatsheet |
+| [`docs/ASR_MODELS.md`](docs/ASR_MODELS.md) | Model priority, languages, dict formats, Modal |
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Project rules |
 | [`docs/ENV_ONLY_POLICY.md`](docs/ENV_ONLY_POLICY.md) | All config in `.env` |
 | [`AGENTS.md`](AGENTS.md) | Rules for AI agents |
@@ -16,15 +16,13 @@ subtitles under `subtitles/` and extracted audio under `audio/`.
 
 ```bash
 cp .env.example .env
-# Edit .env (ASR_BACKEND, keys, paths)
-
-# Origin vocabulary (local only) → model-ready dictionary (git-tracked)
 cp /path/to/japanese_terms_updated.json dictionary-sources/
 make up
-make dict
+make dict                # → dictionaries/budo_phrases.json (shared intermediate)
 
 cp /path/to/talk.mp4 media/
-make subs
+make asr                 # → audio/*.wav + subtitles/*.origin.srt + *.stats.json
+make translate           # → subtitles/*.{en,fr,ru}.srt (pick targets)
 make down
 ```
 
@@ -32,8 +30,11 @@ make down
 |-------------|--------------|
 | `make up` | Build image and start the container |
 | `make down` | Stop and remove the container |
-| `make dict` | Build `dictionaries/` from `dictionary-sources/` |
-| `make subs` | List `media/`, choose one, process |
+| `make restart` | `down` then `up` (rebuild) |
+| `make dict` | Build shared phrases file under `dictionaries/` |
+| `make asr` | Interactive recognition only |
+| `make translate` | Interactive translate (stats / SRT / any text) |
+| `make asr-deploy` | Deploy Modal ASR app |
 | `make help` | List targets |
 
 ## Directories
@@ -42,25 +43,41 @@ make down
 |-----------|------|-----|
 | `media/` | Input videos / audio | ignored |
 | `dictionary-sources/` | Origin term dumps | ignored |
-| `dictionaries/` | Resulting phrases for ASR | **tracked** |
+| `dictionaries/` | Shared phrases for ASR + MT term protect | **tracked** |
 | `audio/` | Extracted WAV | ignored |
-| `subtitles/` | `.srt` + `.stats.json` | ignored |
+| `subtitles/` | Origin SRT, stats, translated outputs | ignored |
 | `secrets/` | Credentials | ignored |
 
-## ASR backends
+## Dictionary
+
+`make dict` builds one shared intermediate (`DICTIONARY_PATH`, default `budo_phrases.json`).
+At ASR time that file is converted **in memory** to the selected model’s format.
+Cohere has no custom vocab — phrases are ignored with a log line.
+
+## ASR then translate
+
+1. **ASR** — multilingual origin cues + per-segment language in stats  
+2. **Translate** — per-unit source language (from stats or LID); dictionary terms protected so foreign/domain words are not rewritten  
 
 ```env
-ASR_BACKEND=google   # or whisper
-DICTIONARY_SOURCE_PATH=/dictionary-sources/japanese_terms_updated.json
+ASR_RUNTIME=local
+ASR_LANGUAGES=en,fr,ru,uk,ja
+TRANSLATE_TO=en,fr,ru
+WHISPER_MODEL=large-v3
 DICTIONARY_PATH=/dictionaries/budo_phrases.json
-GOOGLE_API_KEY=
-GOOGLE_SPEECH_LANGUAGE=fr-FR
 ```
 
-`make dict` turns the source dump into `DICTIONARY_PATH`. ASR reads only the resulting file.
+Details: [`docs/ASR_MODELS.md`](docs/ASR_MODELS.md).
+
+```bash
+docker compose exec whisper-subs python -m app.cli asr /media/talk.mp4 \
+  --languages en,fr,uk,ja --dictionary /dictionaries/budo_phrases.json
+
+docker compose exec whisper-subs python -m app.cli translate /subtitles/talk.stats.json \
+  --translate-to en,fr,ru --dictionary /dictionaries/budo_phrases.json
+```
 
 ## Notes
 
 - `.env` is gitignored; keep keys out of git
-- Long Google jobs are chunked (~50s) so no GCS bucket is required
 - After changing package pins in `.env`, run `make up` (rebuilds)

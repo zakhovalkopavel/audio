@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Iterator
 
@@ -10,30 +9,14 @@ from faster_whisper import WhisperModel
 from faster_whisper.audio import decode_audio
 from faster_whisper.vad import VadOptions, get_speech_timestamps
 
+from app.segments import Segment
+
 SAMPLE_RATE = 16000
 # Whisper works best on ~30s windows
 MAX_CHUNK_SEC = 30.0
 MAX_GAP_SEC = 0.75
 
-
-@dataclass
-class Segment:
-    index: int
-    start: float
-    end: float
-    text: str
-    language: str
-    language_probability: float
-    avg_logprob: float
-    no_speech_prob: float
-    compression_ratio: float
-    temperature: float
-    translations: dict[str, str] = field(default_factory=dict)
-
-    def stats_dict(self) -> dict:
-        data = asdict(self)
-        return data
-
+__all__ = ["Segment", "SAMPLE_RATE", "iter_segments", "get_whisper_model"]
 
 _model: WhisperModel | None = None
 

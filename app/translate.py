@@ -2,24 +2,52 @@ from __future__ import annotations
 
 import os
 from functools import lru_cache
+from pathlib import Path
 
 import torch
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+
+from app.asr.registry import DEFAULT_TRANSLATE_TO, parse_languages
+from app.term_protect import load_protect_phrases, protect_terms, restore_terms
 
 # Whisper ISO codes → NLLB codes for languages we care about
 WHISPER_TO_NLLB = {
     "en": "eng_Latn",
     "fr": "fra_Latn",
     "ru": "rus_Cyrl",
+    "uk": "ukr_Cyrl",
+    "ja": "jpn_Jpan",
+    "de": "deu_Latn",
+    "es": "spa_Latn",
+    "it": "ita_Latn",
+    "pt": "por_Latn",
+    "zh": "zho_Hans",
 }
 
-NLLB_TO_SHORT = {
-    "eng_Latn": "en",
-    "fra_Latn": "fr",
-    "rus_Cyrl": "ru",
-}
+NLLB_TO_SHORT = {v: k for k, v in WHISPER_TO_NLLB.items()}
 
-TARGET_LANGS = ("en", "fr", "ru")
+# Capability set for subtitle targets (NLLB-backed)
+NLLB_TARGET_CHOICES = ("en", "fr", "ru", "uk")
+
+
+def resolve_translate_to(raw: str | list[str] | None = None) -> list[str]:
+    """Resolve subtitle target languages for this run."""
+    if isinstance(raw, list):
+        codes = [c.lower().split("-")[0] for c in raw if c]
+    else:
+        codes = parse_languages(raw) if raw is not None else []
+        if not codes:
+            codes = parse_languages(os.environ.get("TRANSLATE_TO")) or list(
+                DEFAULT_TRANSLATE_TO
+            )
+    allowed = set(NLLB_TARGET_CHOICES)
+    out: list[str] = []
+    seen: set[str] = set()
+    for code in codes:
+        if code in allowed and code not in seen:
+            seen.add(code)
+            out.append(code)
+    return out or list(DEFAULT_TRANSLATE_TO)
 
 
 @lru_cache(maxsize=1)
@@ -44,7 +72,7 @@ def to_nllb_code(lang: str) -> str:
 
 def normalize_source_lang(source_lang: str) -> str:
     short = (source_lang or "en").lower().split("-")[0]
-    if short in TARGET_LANGS:
+    if short in WHISPER_TO_NLLB:
         return short
     return NLLB_TO_SHORT.get(to_nllb_code(source_lang), "en")
 
@@ -55,6 +83,7 @@ def translate_texts(
     target_lang: str,
     *,
     batch_size: int = 8,
+    protect_phrases: list[str] | None = None,
 ) -> list[str]:
     if source_lang == target_lang:
         return list(texts)
@@ -64,14 +93,23 @@ def translate_texts(
     if src == tgt:
         return list(texts)
 
+    phrases = protect_phrases or []
+    protected_batch: list[str] = []
+    maps: list[dict[str, str]] = []
+    for text in texts:
+        protected, mapping = protect_terms(text, phrases)
+        protected_batch.append(protected)
+        maps.append(mapping)
+
     tokenizer, model, device = _load_nllb()
     tokenizer.src_lang = src
 
     outputs: list[str] = []
     forced_bos = tokenizer.convert_tokens_to_ids(tgt)
 
-    for i in range(0, len(texts), batch_size):
-        batch = texts[i : i + batch_size]
+    for i in range(0, len(protected_batch), batch_size):
+        batch = protected_batch[i : i + batch_size]
+        batch_maps = maps[i : i + batch_size]
         encoded = tokenizer(
             batch,
             return_tensors="pt",
@@ -88,18 +126,37 @@ def translate_texts(
                 num_beams=4,
             )
         decoded = tokenizer.batch_decode(generated, skip_special_tokens=True)
-        outputs.extend(decoded)
+        for text, mapping in zip(decoded, batch_maps):
+            outputs.append(restore_terms(text, mapping))
 
     return outputs
 
 
-def translate_segment_to_all(text: str, source_lang: str) -> dict[str, str]:
-    """Translate one segment immediately into EN/FR/RU (source kept as-is)."""
+def translate_segment_to_targets(
+    text: str,
+    source_lang: str,
+    targets: list[str],
+    *,
+    dictionary: Path | None = None,
+    protect_phrases: list[str] | None = None,
+) -> dict[str, str]:
+    """Translate one segment into the selected subtitle target languages."""
     short_src = normalize_source_lang(source_lang)
+    phrases = protect_phrases
+    if phrases is None and dictionary is not None:
+        phrases = load_protect_phrases(dictionary)
+    phrases = phrases or []
+
     result: dict[str, str] = {}
-    for lang in TARGET_LANGS:
+    for lang in targets:
         if lang == short_src:
             result[lang] = text
         else:
-            result[lang] = translate_texts([text], short_src, lang, batch_size=1)[0]
+            result[lang] = translate_texts(
+                [text],
+                short_src,
+                lang,
+                batch_size=1,
+                protect_phrases=phrases,
+            )[0]
     return result

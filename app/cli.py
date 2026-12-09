@@ -6,236 +6,207 @@ import os
 import sys
 from pathlib import Path
 
-from app.dictionary import (
-    build_hotwords,
-    build_initial_prompt,
-    load_phrases,
-)
+from app.asr.registry import DEFAULT_ASR_LANGUAGES, parse_languages
+from app.device import device_summary, resolve_runtime
 from app.extract import extract_audio
 from app.srt import format_timestamp, write_srt
-from app.translate import TARGET_LANGS, translate_segment_to_all
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description=(
-            "Extract audio from a video, transcribe (Whisper or Google STT), "
-            "translate each segment immediately, write EN/FR/RU SRT + stats."
-        )
+        description="Audio ASR and translation (separate commands)."
     )
-    parser.add_argument(
-        "input",
-        type=Path,
-        help="Path to input video (typically under /media)",
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    asr = sub.add_parser("asr", help="Transcribe media → origin.srt + stats.json")
+    asr.add_argument("input", type=Path, nargs="?", default=None)
+    asr.add_argument("--interactive", action="store_true")
+    asr.add_argument("--out-dir", type=Path, default=None)
+    asr.add_argument("--audio-dir", type=Path, default=None)
+    asr.add_argument("--languages", default=None)
+    asr.add_argument("--autodetect", action="store_true")
+    asr.add_argument("--dictionary", type=Path, default=None)
+    asr.add_argument("--no-dictionary", action="store_true")
+    asr.add_argument("--asr-model", default=None)
+    asr.add_argument(
+        "--asr-runtime", choices=["auto", "local", "modal"], default=None
     )
-    parser.add_argument(
-        "--out-dir",
-        type=Path,
-        default=None,
-        help="Directory for SRT/stats (default: SUBTITLES_DIR from env)",
+    asr.add_argument("--whisper-model", default=None)
+
+    tr = sub.add_parser(
+        "translate",
+        help="Translate stats/SRT/any text → language outputs",
     )
-    parser.add_argument(
-        "--audio-dir",
-        type=Path,
-        default=None,
-        help="Directory for extracted WAV (default: AUDIO_DIR from env)",
-    )
-    parser.add_argument(
-        "--asr-backend",
-        choices=["whisper", "google"],
-        default=None,
-        help="ASR backend (default: ASR_BACKEND from env, else whisper)",
-    )
-    parser.add_argument(
-        "--whisper-model",
-        default=None,
-        help="Whisper model size (default: WHISPER_MODEL from env)",
-    )
-    parser.add_argument(
+    tr.add_argument("input", type=Path, nargs="?", default=None)
+    tr.add_argument("--interactive", action="store_true")
+    tr.add_argument("--out-dir", type=Path, default=None)
+    tr.add_argument("--translate-to", default=None)
+    tr.add_argument(
         "--source-lang",
         default=None,
-        choices=["en", "fr", "ru", "ja"],
-        help="Force source language (Whisper: disables per-chunk detect)",
+        help="Force one source language for all units (default: per-unit detect)",
     )
-    parser.add_argument(
-        "--no-multilingual",
-        action="store_true",
-        help="Whisper only: disable per-chunk language detection",
-    )
-    parser.add_argument(
+    tr.add_argument(
         "--dictionary",
         type=Path,
         default=None,
-        help="Resulting dictionary path (default: DICTIONARY_PATH from env)",
+        help="Phrases file — protect terms during MT",
     )
-    parser.add_argument(
-        "--no-dictionary",
-        action="store_true",
-        help="Do not use a vocabulary dictionary",
-    )
+    tr.add_argument("--no-dictionary", action="store_true")
+
     return parser
 
 
-def _print_segment(seg) -> None:
+def _print_asr_segment(seg) -> None:
     span = f"{format_timestamp(seg.start)} --> {format_timestamp(seg.end)}"
     print(
         f"[{seg.index}] {span}  lang={seg.language} "
         f"lang_p={seg.language_probability:.3f}  "
-        f"avg_logprob={seg.avg_logprob:.3f}  "
-        f"no_speech={seg.no_speech_prob:.3f}  "
-        f"comp={seg.compression_ratio:.3f}"
+        f"avg_logprob={seg.avg_logprob:.3f}"
     )
-    print(f"  src({seg.language}): {seg.text}")
-    for lang in TARGET_LANGS:
-        print(f"  {lang}: {seg.translations.get(lang, '')}")
+    print(f"  {seg.text}")
     print(flush=True)
 
 
-def _resolve_dictionary(args) -> tuple[Path | None, list[str], str | None, str | None]:
-    if args.no_dictionary:
-        return None, [], None, None
+def run_asr(args: argparse.Namespace) -> int:
+    use_interactive = args.interactive or args.input is None
+    if use_interactive:
+        from app.interactive import run_asr_interactive
 
-    raw = args.dictionary or os.environ.get(
-        "DICTIONARY_PATH", "/dictionaries/budo_phrases.json"
-    )
-    candidate = Path(raw)
-    if not candidate.is_file():
-        if args.dictionary is not None:
-            raise FileNotFoundError(f"Dictionary not found: {candidate}")
-        return None, [], None, None
+        try:
+            choices = run_asr_interactive()
+        except (EOFError, KeyboardInterrupt):
+            print("\nCancelled.", file=sys.stderr)
+            return 130
+        except FileNotFoundError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        video_path = choices.media.resolve()
+        asr_languages = choices.asr_languages
+        autodetect = choices.autodetect
+        dict_path = None if args.no_dictionary else choices.dictionary
+    else:
+        video_path = args.input.resolve()
+        if args.autodetect:
+            asr_languages = None
+            autodetect = True
+        elif args.languages:
+            asr_languages = parse_languages(args.languages)
+            autodetect = False
+        else:
+            asr_languages = parse_languages(
+                os.environ.get("ASR_LANGUAGES")
+            ) or list(DEFAULT_ASR_LANGUAGES)
+            autodetect = False
 
-    phrases = load_phrases(candidate)
-    return (
-        candidate,
-        phrases,
-        build_initial_prompt(phrases) or None,
-        build_hotwords(phrases) or None,
-    )
+        if args.no_dictionary:
+            dict_path = None
+        elif args.dictionary:
+            dict_path = args.dictionary
+        else:
+            env_dict = os.environ.get("DICTIONARY_PATH", "").strip()
+            dict_path = Path(env_dict) if env_dict else None
+            if dict_path and not dict_path.is_file():
+                dict_path = None
 
-
-def run(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    video_path = args.input.resolve()
     if not video_path.is_file():
         print(f"Input not found: {video_path}", file=sys.stderr)
         return 1
 
+    model_id = args.asr_model or os.environ.get("ASR_MODEL", "auto")
+
+    if args.whisper_model:
+        os.environ["WHISPER_MODEL"] = args.whisper_model
+
+    if dict_path is not None:
+        dict_path = Path(dict_path)
+        if not dict_path.is_file():
+            print(f"Dictionary not found: {dict_path}", file=sys.stderr)
+            return 1
+
     out_dir = Path(
-        args.out_dir
-        or os.environ.get("SUBTITLES_DIR", "/subtitles")
+        args.out_dir or os.environ.get("SUBTITLES_DIR", "/subtitles")
     ).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-
     audio_dir = Path(
-        args.audio_dir
-        or os.environ.get("AUDIO_DIR", "/audio")
+        args.audio_dir or os.environ.get("AUDIO_DIR", "/audio")
     ).resolve()
     audio_dir.mkdir(parents=True, exist_ok=True)
 
     stem = video_path.stem
-
-    backend = (
-        args.asr_backend
-        or os.environ.get("ASR_BACKEND", "whisper")
-    ).strip().lower()
-    whisper_model = args.whisper_model or os.environ.get("WHISPER_MODEL", "small")
-    device = os.environ.get("DEVICE", "cpu")
-    compute_type = os.environ.get("COMPUTE_TYPE", "int8")
-    multilingual = not args.no_multilingual and args.source_lang is None
-
-    try:
-        dict_path, google_phrases, initial_prompt, hotwords = _resolve_dictionary(args)
-    except FileNotFoundError as exc:
-        print(str(exc), file=sys.stderr)
-        return 1
-
-    if backend == "google":
-        has_key = bool(os.environ.get("GOOGLE_API_KEY", "").strip())
-        has_adc = bool(os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "").strip())
-        if not has_key and not has_adc:
-            print(
-                "Google ASR requires GOOGLE_API_KEY or GOOGLE_APPLICATION_CREDENTIALS "
-                "in .env",
-                file=sys.stderr,
-            )
-            return 1
+    runtime_pref = args.asr_runtime or os.environ.get("ASR_RUNTIME", "auto")
 
     print(f"Video: {video_path}")
-    print(f"ASR backend: {backend}")
-    if backend == "whisper":
-        print(f"Whisper model: {whisper_model} ({device}/{compute_type})")
-        print(f"Multilingual chunks: {multilingual}")
+    print(f"Device: {device_summary()}")
+    if autodetect:
+        print("ASR languages: autodetect")
     else:
-        print(
-            "Google Speech language: "
-            f"{os.environ.get('GOOGLE_SPEECH_LANGUAGE', 'fr-FR')} "
-            f"(model={os.environ.get('GOOGLE_SPEECH_MODEL', 'latest_long')})"
-        )
-    if dict_path:
-        print(f"Dictionary: {dict_path} ({len(google_phrases)} phrases)")
-    else:
-        print("Dictionary: none")
+        print(f"ASR languages: {','.join(asr_languages or [])}")
+    print(f"Dictionary: {dict_path or 'none'}")
     print(f"Audio dir: {audio_dir}")
     print(f"Subtitles dir: {out_dir}")
     print(flush=True)
-
-    by_lang: dict[str, list[tuple[float, float, str]]] = {
-        lang: [] for lang in TARGET_LANGS
-    }
-    stats: list[dict] = []
 
     wav_path = audio_dir / f"{stem}.wav"
     print("Extracting audio…", flush=True)
     extract_audio(video_path, wav_path)
     print(f"Wrote {wav_path}", flush=True)
 
-    print("Transcribing + translating per segment…", flush=True)
-    if backend == "google":
-        from app.google_asr import iter_segments as iter_google
+    from app.asr.backend import iter_asr_segments
 
-        segment_iter = iter_google(
+    try:
+        spec, runtime, skip_log, segment_iter = iter_asr_segments(
             wav_path,
-            source_lang=args.source_lang,
-            phrases=google_phrases or None,
+            languages=asr_languages,
+            autodetect=autodetect,
+            dictionary_path=dict_path,
+            model_id=model_id,
+            runtime=runtime_pref,
         )
-    else:
-        from app.transcribe import iter_segments as iter_whisper
+    except Exception as exc:  # noqa: BLE001
+        print(f"ASR setup failed: {exc}", file=sys.stderr)
+        return 1
 
-        segment_iter = iter_whisper(
-            wav_path,
-            model_size=whisper_model,
-            source_lang=args.source_lang,
-            device=device,
-            compute_type=compute_type,
-            multilingual=multilingual,
-            initial_prompt=initial_prompt,
-            hotwords=hotwords,
-        )
+    for line in skip_log:
+        print(f"  {line}")
+    print(f"ASR model: {spec.display_name} ({spec.id})")
+    print(f"ASR runtime: {runtime} (requested={resolve_runtime(runtime_pref)})")
+    print("Transcribing…", flush=True)
 
-    for seg in segment_iter:
-        seg.translations = translate_segment_to_all(seg.text, seg.language)
-        _print_segment(seg)
-        stats.append(seg.stats_dict())
-        for lang in TARGET_LANGS:
-            by_lang[lang].append(
-                (seg.start, seg.end, seg.translations.get(lang, ""))
-            )
+    origin_cues: list[tuple[float, float, str]] = []
+    stats: list[dict] = []
+
+    try:
+        for seg in segment_iter:
+            _print_asr_segment(seg)
+            stats.append(seg.stats_dict())
+            origin_cues.append((seg.start, seg.end, seg.text))
+    except NotImplementedError as exc:
+        print(f"ASR worker not implemented: {exc}", file=sys.stderr)
+        return 1
+    except Exception as exc:  # noqa: BLE001
+        print(f"ASR failed: {exc}", file=sys.stderr)
+        return 1
 
     if not stats:
         print("No speech segments found.", file=sys.stderr)
         return 2
 
-    for lang in TARGET_LANGS:
-        srt_path = out_dir / f"{stem}.{lang}.srt"
-        write_srt(srt_path, by_lang[lang])
-        print(f"Wrote {srt_path}")
+    origin_path = out_dir / f"{stem}.origin.srt"
+    write_srt(origin_path, origin_cues)
+    print(f"Wrote {origin_path}")
 
     stats_path = out_dir / f"{stem}.stats.json"
     summary = {
         "input": str(video_path),
         "audio": str(wav_path),
-        "asr_backend": backend,
+        "origin_srt": str(origin_path),
+        "asr_model": spec.id,
+        "asr_runtime": runtime,
+        "asr_languages": asr_languages,
+        "autodetect": autodetect,
         "dictionary": str(dict_path) if dict_path else None,
+        "skip_log": skip_log,
         "segment_count": len(stats),
         "languages_seen": sorted({s["language"] for s in stats}),
         "segments": stats,
@@ -245,8 +216,134 @@ def run(argv: list[str] | None = None) -> int:
         encoding="utf-8",
     )
     print(f"Wrote {stats_path}")
-    print(f"Done. {len(stats)} segments.")
+    print(f"Done ASR. {len(stats)} segments. Next: make translate")
     return 0
+
+
+def run_translate(args: argparse.Namespace) -> int:
+    from app.term_protect import load_protect_phrases
+    from app.translate import resolve_translate_to, translate_segment_to_targets
+    from app.translate_input import load_units, output_stem
+
+    use_interactive = args.interactive or args.input is None
+    source_override = args.source_lang
+
+    if use_interactive:
+        from app.interactive import run_translate_interactive
+
+        try:
+            choices = run_translate_interactive()
+        except (EOFError, KeyboardInterrupt):
+            print("\nCancelled.", file=sys.stderr)
+            return 130
+        except FileNotFoundError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        input_path = choices.input_path.resolve()
+        translate_to = choices.translate_to
+        dict_path = None if args.no_dictionary else choices.dictionary
+        if choices.source_lang_override:
+            source_override = choices.source_lang_override
+    else:
+        input_path = args.input.resolve()
+        translate_to = resolve_translate_to(args.translate_to)
+        if args.no_dictionary:
+            dict_path = None
+        elif args.dictionary:
+            dict_path = args.dictionary
+        else:
+            env_dict = os.environ.get("DICTIONARY_PATH", "").strip()
+            dict_path = Path(env_dict) if env_dict else None
+            if dict_path and not dict_path.is_file():
+                dict_path = None
+
+    if not input_path.is_file():
+        print(f"Input not found: {input_path}", file=sys.stderr)
+        return 1
+
+    if dict_path is not None:
+        dict_path = Path(dict_path)
+        if not dict_path.is_file():
+            print(f"Dictionary not found: {dict_path}", file=sys.stderr)
+            return 1
+
+    kind, units = load_units(input_path, source_lang_override=source_override)
+    if not units:
+        print("No text units found.", file=sys.stderr)
+        return 2
+
+    langs_seen = sorted({u.language for u in units})
+    print(f"Input: {input_path} ({kind}, {len(units)} units)")
+    print(f"Detected source langs: {','.join(langs_seen)}")
+    if source_override:
+        print(f"Source override: {source_override}")
+    print(f"Translate to: {','.join(translate_to)}")
+    print(f"Dictionary (term protect): {dict_path or 'none'}")
+    print(flush=True)
+
+    # Output dir: beside input if under subtitles, else SUBTITLES_DIR / --out-dir
+    subtitles_root = Path(os.environ.get("SUBTITLES_DIR", "/subtitles")).resolve()
+    if args.out_dir:
+        out_dir = Path(args.out_dir).resolve()
+    else:
+        try:
+            input_path.resolve().relative_to(subtitles_root)
+            out_dir = input_path.parent.resolve()
+        except ValueError:
+            out_dir = subtitles_root
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = output_stem(input_path)
+
+    phrases = load_protect_phrases(dict_path)
+
+    by_lang: dict[str, list] = {lang: [] for lang in translate_to}
+
+    for unit in units:
+        print(
+            f"[{unit.index}] lang={unit.language}: {unit.text[:80]}"
+            f"{'…' if len(unit.text) > 80 else ''}",
+            flush=True,
+        )
+        translations = translate_segment_to_targets(
+            unit.text,
+            unit.language,
+            translate_to,
+            protect_phrases=phrases,
+        )
+        for lang in translate_to:
+            text = translations.get(lang, "")
+            print(f"  → {lang}: {text[:80]}{'…' if len(text) > 80 else ''}")
+            if kind in {"stats", "srt"} and unit.start is not None and unit.end is not None:
+                by_lang[lang].append((unit.start, unit.end, text))
+            else:
+                by_lang[lang].append(text)
+        print(flush=True)
+
+    for lang in translate_to:
+        if kind in {"stats", "srt"}:
+            path = out_dir / f"{stem}.{lang}.srt"
+            write_srt(path, by_lang[lang])
+        else:
+            path = out_dir / f"{stem}.{lang}.txt"
+            path.write_text(
+                "\n\n".join(by_lang[lang]) + "\n",
+                encoding="utf-8",
+            )
+        print(f"Wrote {path}")
+
+    print(f"Done translate. {len(units)} units → {','.join(translate_to)}")
+    return 0
+
+
+def run(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command == "asr":
+        return run_asr(args)
+    if args.command == "translate":
+        return run_translate(args)
+    parser.error(f"Unknown command: {args.command}")
+    return 2
 
 
 def main() -> None:

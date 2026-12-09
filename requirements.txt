@@ -7,3 +7,4 @@ protobuf==5.28.3
 huggingface_hub==0.26.5
 av==13.1.0
 google-cloud-speech==2.30.0
+langid==1.1.6

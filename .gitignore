@@ -42,7 +42,6 @@ dictionaries/*
 !dictionaries/.gitkeep
 !dictionaries/*.json
 
-# Legacy share/ (unused)
 share/
 
 # Media extensions anywhere

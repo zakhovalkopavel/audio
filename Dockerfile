@@ -11,9 +11,10 @@ ARG PROTOBUF_VERSION
 ARG HUGGINGFACE_HUB_VERSION
 ARG AV_VERSION
 ARG GOOGLE_CLOUD_SPEECH_VERSION
-ARG WHISPER_MODEL=small
-ARG NLLB_MODEL=facebook/nllb-200-distilled-600M
-ARG MODELS_DIR=/models
+ARG LANGID_VERSION
+ARG WHISPER_MODEL
+ARG NLLB_MODEL
+ARG MODELS_DIR
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -41,7 +42,8 @@ RUN pip install --no-cache-dir --upgrade pip \
         "protobuf==${PROTOBUF_VERSION}" \
         "huggingface_hub==${HUGGINGFACE_HUB_VERSION}" \
         "av==${AV_VERSION}" \
-        "google-cloud-speech==${GOOGLE_CLOUD_SPEECH_VERSION}"
+        "google-cloud-speech==${GOOGLE_CLOUD_SPEECH_VERSION}" \
+        "langid==${LANGID_VERSION}"
 
 COPY app ./app
 
