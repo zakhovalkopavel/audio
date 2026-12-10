@@ -4,12 +4,20 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.asr.limits import format_limits
 from app.asr.registry import (
     DEFAULT_ASR_LANGUAGES,
     DEFAULT_TRANSLATE_TO,
+    MODELS,
+    accepts_dictionary,
+    dict_support_label,
+    eligible_models,
     language_catalog,
     parse_languages,
+    priority_ids,
 )
+from app.device import has_nvidia_gpu
+from app.dictionary import load_phrases
 
 
 MEDIA_EXTENSIONS = {
@@ -45,6 +53,8 @@ class AsrChoices:
     asr_languages: list[str] | None
     autodetect: bool
     dictionary: Path | None
+    asr_model: str  # "auto" or model id
+    asr_runtime: str  # auto|local|modal
 
 
 @dataclass
@@ -106,22 +116,31 @@ def list_translate_inputs() -> list[Path]:
     for p in sorted(base.iterdir()):
         if not p.is_file() or p.name.startswith("."):
             continue
-        # Prefer stats, then origin srt, then other text-like
         suf = p.suffix.lower()
         if suf in {".json", ".srt", ".txt", ".md", ".text"}:
             files.append(p)
-    # Prefer *.stats.json then *.origin.srt
+
+    # Versioned stats first (newest name last lexically ≈ latest stamp),
+    # then unversioned latest aliases, then other SRT/text.
     def sort_key(path: Path) -> tuple:
         name = path.name.lower()
-        if name.endswith(".stats.json"):
+        parts = name.split(".")
+        # media.model.YYYYMMDD-HHMMSS.stats.json → versioned
+        versioned_stats = name.endswith(".stats.json") and len(parts) >= 5
+        versioned_origin = name.endswith(".origin.srt") and len(parts) >= 5
+        if versioned_stats:
             return (0, name)
-        if name.endswith(".origin.srt"):
-            return (1, name)
-        if path.suffix.lower() == ".srt":
+        if name.endswith(".stats.json"):
+            return (1, name)  # unversioned latest
+        if versioned_origin:
             return (2, name)
-        return (3, name)
+        if name.endswith(".origin.srt"):
+            return (3, name)
+        if path.suffix.lower() == ".srt":
+            return (4, name)
+        return (5, name)
 
-    return sorted(files, key=sort_key)
+    return sorted(files, key=sort_key, reverse=False)
 
 
 def _prompt_index(prompt: str, lo: int, hi: int) -> int:
@@ -316,15 +335,158 @@ def pick_translate_input() -> Path:
     return files[choice - 1]
 
 
+def dictionary_size_summary(path: Path | None) -> str:
+    if path is None or not path.is_file():
+        return "none"
+    try:
+        n = len(load_phrases(path))
+    except Exception as exc:  # noqa: BLE001
+        return f"{path.name} (unreadable: {exc})"
+    # rough size on disk
+    try:
+        kb = path.stat().st_size / 1024.0
+        size = f"{kb:.1f} KiB"
+    except OSError:
+        size = "?"
+    return f"{path.name}: {n} phrases, {size}"
+
+
+def pick_asr_model(
+    *,
+    languages: list[str] | None,
+    autodetect: bool,
+    dictionary: Path | None = None,
+) -> str:
+    """Pick auto or a concrete model id. Dictionary selection reorders the list."""
+    want_dict = dictionary is not None
+    phrase_n = 0
+    if want_dict:
+        try:
+            phrase_n = len(load_phrases(dictionary))
+        except Exception:  # noqa: BLE001
+            phrase_n = 0
+
+    seen: set[str] = set()
+    rows: list[tuple[str, str, str, bool]] = []  # id, display, note, accepts_dict
+    for spec, reason in eligible_models(
+        languages=languages,
+        autodetect=autodetect,
+        include_google=True,
+    ):
+        seen.add(spec.id)
+        if reason.startswith("missing "):
+            note = f"{reason} (will skip those langs or autodetect)"
+        else:
+            note = reason or "eligible"
+        rows.append((spec.id, spec.display_name, note, accepts_dictionary(spec)))
+    for mid in list(priority_ids()) + list(MODELS.keys()):
+        if mid in seen:
+            continue
+        spec = MODELS.get(mid)
+        if spec is None:
+            continue
+        seen.add(mid)
+        rows.append(
+            (spec.id, spec.display_name, "not in priority path", accepts_dictionary(spec))
+        )
+
+    # Dictionary selected → show dict-capable models first
+    if want_dict:
+        rows.sort(key=lambda r: (0 if r[3] else 1))
+
+    print("\nASR model:")
+    if want_dict:
+        print(
+            f"  dictionary selected → {dictionary_size_summary(dictionary)}\n"
+            "  tip: models that accept a dictionary are listed first; "
+            "auto prefers them. Cohere = dict=no."
+        )
+        print("  0) auto (first eligible that accepts dictionary)")
+    else:
+        print("  0) auto (first eligible by ASR_PRIORITY)")
+    for i, (mid, name, note, _ok) in enumerate(rows, start=1):
+        spec = MODELS[mid]
+        flags = [
+            "ready" if spec.implemented else "stub",
+            "modal" if spec.modal_cls else "no-modal",
+            dict_support_label(spec),
+        ]
+        if want_dict and not accepts_dictionary(spec):
+            flags.append("will-ignore-dict")
+        print(f"  {i:2d}) {name} [{mid}] ({', '.join(flags)}; {note})")
+        print(f"       limits: {format_limits(spec.audio_limits)}")
+    if want_dict and phrase_n:
+        print(f"\n  (dictionary has {phrase_n} phrases)")
+    print("\nEnter number or model id, empty = auto:")
+    raw = input("> ").strip().lower()
+    if not raw or raw in {"0", "auto"}:
+        return "auto"
+    if raw.isdigit():
+        idx = int(raw)
+        if idx == 0:
+            return "auto"
+        if 1 <= idx <= len(rows):
+            return rows[idx - 1][0]
+        print("Invalid number; using auto")
+        return "auto"
+    if raw in MODELS:
+        return raw
+    print(f"Unknown model {raw!r}; using auto")
+    return "auto"
+
+
+def pick_asr_runtime() -> str:
+    gpu = has_nvidia_gpu()
+    suggested = "local" if gpu else "modal"
+    print("\nASR runtime:")
+    print(
+        "  tip: “local GPU” = this machine only. "
+        "Modal always runs on a cloud GPU (ASR_MODAL_GPU)."
+    )
+    if gpu:
+        print(f"  0) auto → local   [this host has an NVIDIA GPU]")
+    else:
+        print(
+            f"  0) auto → modal  [this host has no NVIDIA GPU → use cloud GPU]"
+        )
+    print("  1) local          run on this host (CPU if no local GPU)")
+    print(
+        "  2) modal          run on Modal cloud GPU "
+        "(make asr-deploy + MODAL_TOKEN_*)"
+    )
+    print(f"\nEnter 0-2 or auto|local|modal, empty = auto (→ {suggested}):")
+    raw = input("> ").strip().lower()
+    if not raw or raw in {"0", "auto"}:
+        return "auto"
+    if raw in {"1", "local"}:
+        return "local"
+    if raw in {"2", "modal"}:
+        return "modal"
+    print("Invalid runtime; using auto")
+    return "auto"
+
+
 def run_asr_interactive() -> AsrChoices:
+    # Sequence: media → languages → dictionary → model → runtime
+    # Dictionary comes before model so dict support can change ranking / auto.
     media = pick_media()
     langs, autodetect = pick_asr_languages()
     dictionary = maybe_build_phrases(pick_dictionary())
+    if dictionary is not None:
+        print(f"\nUsing dictionary: {dictionary_size_summary(dictionary)}")
+    asr_model = pick_asr_model(
+        languages=langs,
+        autodetect=autodetect,
+        dictionary=dictionary,
+    )
+    asr_runtime = pick_asr_runtime()
     return AsrChoices(
         media=media,
         asr_languages=langs,
         autodetect=autodetect,
         dictionary=dictionary,
+        asr_model=asr_model,
+        asr_runtime=asr_runtime,
     )
 
 

@@ -6,10 +6,19 @@ Priority, language eligibility, dictionary formats, local vs Modal, and the
 ## Operator flow
 
 1. `make dict` — build shared phrases (`dictionaries/budo_phrases.json`)
-2. `make asr` — media → ASR langs|autodetect → dictionary → `*.origin.srt` + `*.stats.json`
-3. `make translate` — pick stats / SRT / any text → targets → `*.{lang}.srt` or `.txt`
+2. `make asr` — media → ASR langs|autodetect → **dictionary** → **model** → **runtime**  
+   Writes a **versioned** pair (kept forever) plus unversioned “latest” aliases:
+   - `subtitles/<media>.<model>.<YYYYMMDD-HHMMSS>.origin.srt`
+   - `subtitles/<media>.<model>.<YYYYMMDD-HHMMSS>.stats.json`
+   - `subtitles/<media>.origin.srt` / `<media>.stats.json` (latest run only)  
+   Same model re-runs get a new datetime; different models never overwrite each other.  
+   If Modal image is missing, ASR **auto-deploys** it (needs `MODAL_TOKEN_*`).
+3. `make translate` — pick a versioned or latest stats/SRT/text → `*.{lang}.srt` / `.txt`  
+   (stem follows the chosen input, so versioned ASR → versioned translate outputs)
 
 ASR and translation are separate commands with independent runtimes/models.
+
+Interactive ASR also lets you pick a concrete model (`auto` or id) and runtime (`auto|local|modal`).
 
 ## Language policy (ASR)
 
@@ -17,7 +26,7 @@ ASR and translation are separate commands with independent runtimes/models.
 |---------|----------|
 | Catalog | Union of languages any registered (non-Google) model supports |
 | Suggested ASR multi-select | `ASR_LANGUAGES` (default `en,fr,ru,uk,ja`) |
-| Explicit langs | Model must support **all** selected codes |
+| Explicit langs | Auto-pick requires **all** codes. **Forced** model: if it lacks the **main** language (first in the list), auto-switch to the best eligible model; other missing codes are skipped or autodetect |
 | Autodetect | Priority among models with multilingual / LID |
 
 ### Coverage vs suggested set `en,fr,ru,uk,ja`
@@ -36,6 +45,23 @@ ASR and translation are separate commands with independent runtimes/models.
 2. `qwen3-asr-1.7b` (stub)
 3. `granite-speech-5.0-2b` (stub)
 4. `whisper-large-v3`
+
+### Audio limits (verified at ASR time)
+
+| Model | Max / request | Preferred inference chunk | Notes |
+|-------|---------------|---------------------------|--------|
+| Cohere Transcribe 2 | **25 MB** | — | Split uploads over 25MB |
+| Qwen3-ASR 1.7B | **1200 s** | 1200 s | Chunk longer audio |
+| Granite Speech 5.0 2B | **~120 s** | 120 s | ~2 min segments |
+| Whisper large-v3 | Modal transfer ≤200 MB | **~30 s** VAD | Local always VAD-chunks |
+| Google STT | **~60 s** sync | **~50 s** | Already chunked in worker |
+
+If the WAV exceeds the selected model’s request caps, ASR logs the breach and
+**VAD-chunks** Modal transfers: speech fragments separated by pauses (variable
+length, capped by the model window)—not fixed clock cuts mid-phrase.
+
+Local Whisper already uses the same VAD approach for inference. Google sync
+API still uses ~50s PCM windows (API constraint); phrase cuts there are coarser.
 
 ## Dictionary
 
@@ -69,9 +95,25 @@ Optional cache of all formats: `python -m app.build_dictionary --all-models`.
 
 ```env
 ASR_RUNTIME=auto   # auto | local | modal
+ASR_MODAL_APP=audio-asr
+ASR_MODAL_GPU=T4
 ```
 
-`auto` → local if NVIDIA GPU else Modal. Tokens: `MODAL_TOKEN_ID` / `MODAL_TOKEN_SECRET`. Deploy: `make asr-deploy`.
+`auto` → **local** if this host has an NVIDIA GPU, else **Modal** (cloud GPU).
+Modal is not “CPU Modal” — it is the remote GPU path when the host has no GPU.
+
+### Modal: one container per model
+
+Each Modal-capable model has its **own class and image** in `app/asr/modal_app.py`
+(Whisper / Qwen / Granite / Cohere). Google STT is API-only (no Modal class).
+
+```bash
+make asr-deploy              # deploy all model containers in the app
+make asr-deploy LIST=1       # list Modal model ids / class names
+make asr-deploy MODEL=whisper-large-v3
+```
+
+Tokens: `MODAL_TOKEN_ID` / `MODAL_TOKEN_SECRET`.
 
 ## Code layout
 

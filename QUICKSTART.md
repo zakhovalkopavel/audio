@@ -26,12 +26,13 @@ make dict
 cp /path/to/talk.mp4 media/
 make asr
 # → audio/<stem>.wav
-# → subtitles/<stem>.origin.srt
-# → subtitles/<stem>.stats.json
+# → subtitles/<stem>.<model>.<YYYYMMDD-HHMMSS>.origin.srt   (kept)
+# → subtitles/<stem>.<model>.<YYYYMMDD-HHMMSS>.stats.json  (kept)
+# → subtitles/<stem>.origin.srt + <stem>.stats.json         (latest aliases)
 
 make translate
-# pick stats / SRT / any text + targets
-# → subtitles/<stem>.{en,fr,ru}.srt   (or .txt for plain text input)
+# pick a versioned or latest stats/SRT/text + targets
+# → subtitles/<same-stem>.{en,fr,ru}.srt   (or .txt for plain text input)
 ```
 
 Non-interactive:
@@ -58,8 +59,16 @@ WHISPER_MODEL=large-v3
 ```
 
 ```bash
-make asr-deploy           # needs MODAL_TOKEN_ID / MODAL_TOKEN_SECRET
+# modal client is in the image (MODAL_VERSION in .env) — rebuild after pin changes:
+make restart
+
+# set MODAL_TOKEN_ID / MODAL_TOKEN_SECRET in .env, then:
+make asr-deploy                      # all Modal model containers
+make asr-deploy LIST=1               # list model → Modal class
+make asr-deploy MODEL=whisper-large-v3
 ```
+
+`make asr` prompts: media → languages → **dictionary** (size shown) → **model** (`dict=yes/no`; dict reorders auto) → **runtime**. Missing Modal images are auto-deployed during ASR when tokens are set.
 
 ## Directories
 

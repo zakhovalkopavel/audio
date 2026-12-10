@@ -34,7 +34,7 @@ make down
 | `make dict` | Build shared phrases file under `dictionaries/` |
 | `make asr` | Interactive recognition only |
 | `make translate` | Interactive translate (stats / SRT / any text) |
-| `make asr-deploy` | Deploy Modal ASR app |
+| `make asr-deploy` | Deploy Modal ASR (one container/image per model) |
 | `make help` | List targets |
 
 ## Directories

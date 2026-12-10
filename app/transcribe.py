@@ -9,10 +9,11 @@ from faster_whisper import WhisperModel
 from faster_whisper.audio import decode_audio
 from faster_whisper.vad import VadOptions, get_speech_timestamps
 
+from app.asr.vad_chunks import merge_speech_regions
 from app.segments import Segment
 
 SAMPLE_RATE = 16000
-# Whisper works best on ~30s windows
+# Whisper works best on ~30s windows; cut on pauses (VAD), not fixed clocks
 MAX_CHUNK_SEC = 30.0
 MAX_GAP_SEC = 0.75
 
@@ -48,36 +49,6 @@ def get_whisper_model(
     return _model
 
 
-def _merge_speech_chunks(
-    timestamps: list[dict],
-    *,
-    sampling_rate: int = SAMPLE_RATE,
-    max_chunk_sec: float = MAX_CHUNK_SEC,
-    max_gap_sec: float = MAX_GAP_SEC,
-) -> list[tuple[int, int]]:
-    """Merge VAD speech regions into chunks of at most max_chunk_sec."""
-    if not timestamps:
-        return []
-
-    max_chunk = int(max_chunk_sec * sampling_rate)
-    max_gap = int(max_gap_sec * sampling_rate)
-    chunks: list[tuple[int, int]] = []
-    cur_start = int(timestamps[0]["start"])
-    cur_end = int(timestamps[0]["end"])
-
-    for ts in timestamps[1:]:
-        start = int(ts["start"])
-        end = int(ts["end"])
-        gap = start - cur_end
-        if gap <= max_gap and (end - cur_start) <= max_chunk:
-            cur_end = end
-        else:
-            chunks.append((cur_start, cur_end))
-            cur_start, cur_end = start, end
-    chunks.append((cur_start, cur_end))
-    return chunks
-
-
 def _detect_chunk_language(
     model: WhisperModel,
     chunk: np.ndarray,
@@ -106,9 +77,9 @@ def iter_segments(
     """
     Yield transcribed segments as they are produced.
 
-    When multilingual=True (default), speech is split with VAD, language is
-    detected per chunk, then that chunk is transcribed — so mixed-language
-    files are handled better than a single file-level language.
+    When multilingual=True (default), speech is split with VAD on pauses
+    (variable-length phrase-ish chunks, capped ~30s), language is detected
+    per chunk, then that chunk is transcribed.
 
     initial_prompt / hotwords bias decoding toward domain terms (e.g. budo).
     """
@@ -123,7 +94,12 @@ def iter_segments(
             vad_options=VadOptions(min_silence_duration_ms=400),
             sampling_rate=SAMPLE_RATE,
         )
-        chunks = _merge_speech_chunks(vad_ts)
+        chunks = merge_speech_regions(
+            vad_ts,
+            sampling_rate=SAMPLE_RATE,
+            max_chunk_sec=MAX_CHUNK_SEC,
+            max_gap_sec=MAX_GAP_SEC,
+        )
     else:
         chunks = [(0, len(audio))]
 
@@ -155,6 +131,19 @@ def iter_segments(
             segments_iter, _info = model.transcribe(chunk, **transcribe_kwargs)
         except TypeError:
             transcribe_kwargs.pop("hotwords", None)
+            segments_iter, _info = model.transcribe(chunk, **transcribe_kwargs)
+        except ValueError as exc:
+            # Prompt/hotwords overflow Whisper's 448-token text context
+            msg = str(exc)
+            if "position encodings" not in msg and "448" not in msg:
+                raise
+            transcribe_kwargs.pop("initial_prompt", None)
+            transcribe_kwargs.pop("hotwords", None)
+            print(
+                "Whisper dictionary prompt too long for context; "
+                "retrying chunk without initial_prompt/hotwords",
+                flush=True,
+            )
             segments_iter, _info = model.transcribe(chunk, **transcribe_kwargs)
 
         for seg in segments_iter:

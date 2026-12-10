@@ -45,7 +45,15 @@ def resolve_runtime(preferred: str | None = None) -> str:
     return "local" if has_nvidia_gpu() else "modal"
 
 
-def device_summary() -> str:
+def device_summary(*, runtime: str | None = None) -> str:
     gpu = has_nvidia_gpu()
-    runtime = resolve_runtime()
-    return f"gpu={'yes' if gpu else 'no'} runtime={runtime}"
+    resolved = resolve_runtime(runtime)
+    where = (
+        "cloud GPU (Modal)"
+        if resolved == "modal"
+        else ("local GPU" if gpu else "local CPU")
+    )
+    return (
+        f"host_gpu={'yes' if gpu else 'no'} "
+        f"runtime={resolved} compute={where}"
+    )

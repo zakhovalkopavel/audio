@@ -95,7 +95,17 @@ def build_resulting_dictionary(
     return output_path
 
 
-def build_initial_prompt(terms: list[str], *, max_chars: int = 800) -> str:
+# Whisper text context is 448 tokens; keep prompt + hotwords well under that.
+WHISPER_PROMPT_MAX_CHARS = 280
+WHISPER_HOTWORDS_MAX_CHARS = 160
+WHISPER_HOTWORDS_MAX_TERMS = 24
+
+
+def build_initial_prompt(
+    terms: list[str],
+    *,
+    max_chars: int = WHISPER_PROMPT_MAX_CHARS,
+) -> str:
     """Whisper initial_prompt biasing decoding toward domain terms."""
     if not terms:
         return ""
@@ -118,9 +128,26 @@ def build_initial_prompt(terms: list[str], *, max_chars: int = 800) -> str:
     return header + ", ".join(parts) + "."
 
 
-def build_hotwords(terms: list[str], *, max_terms: int = 100) -> str:
-    """Space-separated hotwords string for faster-whisper (when supported)."""
-    return " ".join(terms[:max_terms])
+def build_hotwords(
+    terms: list[str],
+    *,
+    max_terms: int = WHISPER_HOTWORDS_MAX_TERMS,
+    max_chars: int = WHISPER_HOTWORDS_MAX_CHARS,
+) -> str:
+    """Short space-separated hotwords for faster-whisper (shares 448-token ctx)."""
+    parts: list[str] = []
+    length = 0
+    for term in terms[:max_terms]:
+        term = (term or "").strip()
+        if not term or " " in term:
+            # Prefer single tokens for hotwords; skip multi-word phrases
+            continue
+        piece = term if not parts else f" {term}"
+        if length + len(piece) > max_chars:
+            break
+        parts.append(term)
+        length += len(piece)
+    return " ".join(parts)
 
 
 def _term_forms(item: DictTerm) -> list[str]:

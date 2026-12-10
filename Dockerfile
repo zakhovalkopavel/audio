@@ -12,6 +12,7 @@ ARG HUGGINGFACE_HUB_VERSION
 ARG AV_VERSION
 ARG GOOGLE_CLOUD_SPEECH_VERSION
 ARG LANGID_VERSION
+ARG MODAL_VERSION
 ARG WHISPER_MODEL
 ARG NLLB_MODEL
 ARG MODELS_DIR
@@ -43,7 +44,8 @@ RUN pip install --no-cache-dir --upgrade pip \
         "huggingface_hub==${HUGGINGFACE_HUB_VERSION}" \
         "av==${AV_VERSION}" \
         "google-cloud-speech==${GOOGLE_CLOUD_SPEECH_VERSION}" \
-        "langid==${LANGID_VERSION}"
+        "langid==${LANGID_VERSION}" \
+        "modal==${MODAL_VERSION}"
 
 COPY app ./app
 

@@ -15,7 +15,8 @@ help:
 	@echo "  make dict        - build shared phrases dictionary from dictionary-sources/"
 	@echo "  make asr         - interactive ASR → origin.srt + stats.json"
 	@echo "  make translate   - interactive translate from stats/SRT/any text"
-	@echo "  make asr-deploy  - deploy Modal ASR app (needs MODAL_TOKEN_* in .env)"
+	@echo "  make asr-deploy  - deploy Modal ASR (one container/image per model)"
+	@echo "                     MODEL=whisper-large-v3  or  LIST=1"
 	@echo "  make git-init    - create a local git repo (main) and stage files"
 	@echo
 	@echo "Dirs: media/  dictionary-sources/  audio/  subtitles/  dictionaries/"
@@ -67,8 +68,16 @@ translate:
 
 asr-deploy:
 	@set -a; [ -f .env ] && . ./.env; set +a; \
+	if [ -n "$${LIST:-}" ]; then \
+		PYTHONPATH=. python -m app.asr.deploy --list; \
+		exit 0; \
+	fi; \
 	if [ -z "$${MODAL_TOKEN_ID:-}" ] || [ -z "$${MODAL_TOKEN_SECRET:-}" ]; then \
 		echo "Set MODAL_TOKEN_ID and MODAL_TOKEN_SECRET in .env first."; \
 		exit 1; \
 	fi; \
-	python -m modal deploy -m app.asr.modal_app
+	if [ -n "$${MODEL:-}" ]; then \
+		PYTHONPATH=. python -m app.asr.deploy --model "$${MODEL}"; \
+	else \
+		PYTHONPATH=. python -m app.asr.deploy; \
+	fi

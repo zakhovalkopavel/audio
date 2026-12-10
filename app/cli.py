@@ -85,6 +85,8 @@ def run_asr(args: argparse.Namespace) -> int:
         asr_languages = choices.asr_languages
         autodetect = choices.autodetect
         dict_path = None if args.no_dictionary else choices.dictionary
+        model_id = choices.asr_model
+        runtime_pref = choices.asr_runtime
     else:
         video_path = args.input.resolve()
         if args.autodetect:
@@ -109,11 +111,12 @@ def run_asr(args: argparse.Namespace) -> int:
             if dict_path and not dict_path.is_file():
                 dict_path = None
 
+        model_id = args.asr_model or os.environ.get("ASR_MODEL", "auto")
+        runtime_pref = args.asr_runtime or os.environ.get("ASR_RUNTIME", "auto")
+
     if not video_path.is_file():
         print(f"Input not found: {video_path}", file=sys.stderr)
         return 1
-
-    model_id = args.asr_model or os.environ.get("ASR_MODEL", "auto")
 
     if args.whisper_model:
         os.environ["WHISPER_MODEL"] = args.whisper_model
@@ -134,14 +137,19 @@ def run_asr(args: argparse.Namespace) -> int:
     audio_dir.mkdir(parents=True, exist_ok=True)
 
     stem = video_path.stem
-    runtime_pref = args.asr_runtime or os.environ.get("ASR_RUNTIME", "auto")
 
     print(f"Video: {video_path}")
-    print(f"Device: {device_summary()}")
+    print(f"Device: {device_summary(runtime=runtime_pref)}")
     if autodetect:
         print("ASR languages: autodetect")
     else:
         print(f"ASR languages: {','.join(asr_languages or [])}")
+    print(f"ASR model request: {model_id}")
+    print(
+        f"ASR runtime request: {runtime_pref} "
+        f"(resolved={resolve_runtime(runtime_pref)}; "
+        f"Modal = cloud GPU, not host GPU)"
+    )
     print(f"Dictionary: {dict_path or 'none'}")
     print(f"Audio dir: {audio_dir}")
     print(f"Subtitles dir: {out_dir}")
@@ -170,7 +178,11 @@ def run_asr(args: argparse.Namespace) -> int:
     for line in skip_log:
         print(f"  {line}")
     print(f"ASR model: {spec.display_name} ({spec.id})")
-    print(f"ASR runtime: {runtime} (requested={resolve_runtime(runtime_pref)})")
+    print(
+        f"ASR runtime: {runtime} "
+        f"(requested={runtime_pref}; "
+        f"{'Modal cloud GPU' if runtime == 'modal' else 'this host'})"
+    )
     print("Transcribing…", flush=True)
 
     origin_cues: list[tuple[float, float, str]] = []
@@ -192,15 +204,18 @@ def run_asr(args: argparse.Namespace) -> int:
         print("No speech segments found.", file=sys.stderr)
         return 2
 
-    origin_path = out_dir / f"{stem}.origin.srt"
-    write_srt(origin_path, origin_cues)
-    print(f"Wrote {origin_path}")
+    from app.asr.outputs import asr_output_paths
 
-    stats_path = out_dir / f"{stem}.stats.json"
+    paths = asr_output_paths(out_dir, stem, spec.id)
+    write_srt(paths.origin, origin_cues)
+    print(f"Wrote {paths.origin}")
+
     summary = {
         "input": str(video_path),
         "audio": str(wav_path),
-        "origin_srt": str(origin_path),
+        "version_stem": paths.version_stem,
+        "run_stamp": paths.stamp,
+        "origin_srt": str(paths.origin),
         "asr_model": spec.id,
         "asr_runtime": runtime,
         "asr_languages": asr_languages,
@@ -211,12 +226,23 @@ def run_asr(args: argparse.Namespace) -> int:
         "languages_seen": sorted({s["language"] for s in stats}),
         "segments": stats,
     }
-    stats_path.write_text(
+    paths.stats.write_text(
         json.dumps(summary, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    print(f"Wrote {stats_path}")
-    print(f"Done ASR. {len(stats)} segments. Next: make translate")
+    print(f"Wrote {paths.stats}")
+
+    # Unversioned “latest” aliases for this media (overwrite OK)
+    write_srt(paths.latest_origin, origin_cues)
+    paths.latest_stats.write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    print(f"Updated latest → {paths.latest_origin.name}, {paths.latest_stats.name}")
+    print(
+        f"Done ASR. {len(stats)} segments "
+        f"(version {paths.version_stem}). Next: make translate"
+    )
     return 0
 
 

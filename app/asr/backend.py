@@ -4,7 +4,8 @@ import importlib
 from pathlib import Path
 from typing import Iterator
 
-from app.asr.registry import ModelSpec, resolve_model
+from app.asr.limits import verify_audio_for_model
+from app.asr.registry import ModelSpec, fit_languages_to_model, resolve_model
 from app.device import resolve_runtime
 from app.dictionary_formats import load_model_dictionary
 from app.segments import Segment
@@ -51,6 +52,8 @@ def iter_segments_modal(
     languages: list[str] | None = None,
     autodetect: bool = True,
     dictionary_path: Path | None = None,
+    must_chunk: bool = False,
+    chunk_seconds: float | None = None,
 ) -> Iterator[Segment]:
     from app.asr.modal_app import remote_transcribe
 
@@ -61,6 +64,8 @@ def iter_segments_modal(
         languages=languages,
         autodetect=autodetect,
         dictionary=dictionary,
+        must_chunk=must_chunk,
+        chunk_seconds=chunk_seconds,
     ):
         yield Segment(
             index=payload["index"],
@@ -87,28 +92,42 @@ def iter_asr_segments(
 ) -> tuple[ModelSpec, str, list[str], Iterator[Segment]]:
     """
     Resolve model + runtime and return (spec, runtime, skip_log, segment_iterator).
+
+    Verifies per-model audio limits; Modal uploads are chunked when caps are exceeded.
     """
     spec, skip_log = resolve_model(
         languages=languages,
         autodetect=autodetect,
         model_id=model_id,
+        prefer_dictionary=dictionary_path is not None,
     )
+    effective_langs, effective_auto, lang_notes = fit_languages_to_model(
+        spec, languages, autodetect
+    )
+    skip_log.extend(lang_notes)
+
+    limit_check = verify_audio_for_model(spec, audio_path)
+    skip_log.extend(limit_check.messages)
+
     resolved = resolve_runtime(runtime)
 
     if resolved == "modal":
         iterator = iter_segments_modal(
             audio_path,
             spec=spec,
-            languages=languages,
-            autodetect=autodetect,
+            languages=effective_langs,
+            autodetect=effective_auto,
             dictionary_path=dictionary_path,
+            must_chunk=limit_check.must_chunk,
+            chunk_seconds=limit_check.chunk_seconds,
         )
     else:
+        # Local workers already chunk internally (Whisper/Google); log only.
         iterator = iter_segments_local(
             audio_path,
             spec=spec,
-            languages=languages,
-            autodetect=autodetect,
+            languages=effective_langs,
+            autodetect=effective_auto,
             dictionary_path=dictionary_path,
         )
     return spec, resolved, skip_log, iterator
