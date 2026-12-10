@@ -293,12 +293,9 @@ def maybe_build_phrases(path: Path | None) -> Path | None:
     )
     answer = input().strip().lower()
     if answer in {"", "y", "yes"}:
-        from app.dictionary import build_resulting_dictionary
+        from app.dictionary import build_resulting_dictionary, parse_max_phrases
 
-        try:
-            max_phrases = int(os.environ.get("DICTIONARY_MAX_PHRASES", "200"))
-        except ValueError:
-            max_phrases = 200
+        max_phrases = parse_max_phrases(os.environ.get("DICTIONARY_MAX_PHRASES"))
         written = build_resulting_dictionary(
             path, default_out, max_phrases=max_phrases
         )

@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import importlib
 from pathlib import Path
-from typing import Iterator
+from typing import Callable, Iterator
 
 from app.asr.limits import verify_audio_for_model
 from app.asr.registry import ModelSpec, fit_languages_to_model, resolve_model
 from app.device import resolve_runtime
 from app.dictionary_formats import load_model_dictionary
 from app.segments import Segment
+
+ChunkDoneFn = Callable[[float], None]
 
 
 WORKER_MODULES = {
@@ -34,6 +36,9 @@ def iter_segments_local(
     languages: list[str] | None = None,
     autodetect: bool = True,
     dictionary_path: Path | None = None,
+    resume_after_sec: float = 0.0,
+    start_index: int = 0,
+    on_chunk_done: ChunkDoneFn | None = None,
 ) -> Iterator[Segment]:
     worker = _load_worker(spec)
     dictionary = load_model_dictionary(spec, dictionary_path)
@@ -42,6 +47,9 @@ def iter_segments_local(
         languages=languages,
         autodetect=autodetect,
         dictionary=dictionary,
+        resume_after_sec=resume_after_sec,
+        start_index=start_index,
+        on_chunk_done=on_chunk_done,
     )
 
 
@@ -54,6 +62,9 @@ def iter_segments_modal(
     dictionary_path: Path | None = None,
     must_chunk: bool = False,
     chunk_seconds: float | None = None,
+    resume_after_sec: float = 0.0,
+    start_index: int = 0,
+    on_chunk_done: ChunkDoneFn | None = None,
 ) -> Iterator[Segment]:
     from app.asr.modal_app import remote_transcribe
 
@@ -66,6 +77,9 @@ def iter_segments_modal(
         dictionary=dictionary,
         must_chunk=must_chunk,
         chunk_seconds=chunk_seconds,
+        resume_after_sec=resume_after_sec,
+        start_index=start_index,
+        on_chunk_done=on_chunk_done,
     ):
         yield Segment(
             index=payload["index"],
@@ -89,6 +103,9 @@ def iter_asr_segments(
     dictionary_path: Path | None = None,
     model_id: str | None = None,
     runtime: str | None = None,
+    resume_after_sec: float = 0.0,
+    start_index: int = 0,
+    on_chunk_done: ChunkDoneFn | None = None,
 ) -> tuple[ModelSpec, str, list[str], Iterator[Segment]]:
     """
     Resolve model + runtime and return (spec, runtime, skip_log, segment_iterator).
@@ -126,6 +143,9 @@ def iter_asr_segments(
             dictionary_path=dictionary_path,
             must_chunk=limit_check.must_chunk,
             chunk_seconds=limit_check.chunk_seconds,
+            resume_after_sec=resume_after_sec,
+            start_index=start_index,
+            on_chunk_done=on_chunk_done,
         )
     else:
         # Local workers already chunk internally (Whisper/Google); log only.
@@ -135,5 +155,8 @@ def iter_asr_segments(
             languages=effective_langs,
             autodetect=effective_auto,
             dictionary_path=dictionary_path,
+            resume_after_sec=resume_after_sec,
+            start_index=start_index,
+            on_chunk_done=on_chunk_done,
         )
     return spec, resolved, skip_log, iterator

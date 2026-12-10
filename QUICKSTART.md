@@ -68,7 +68,7 @@ make asr-deploy LIST=1               # list model → Modal class
 make asr-deploy MODEL=whisper-large-v3
 ```
 
-`make asr` prompts: media → languages → **dictionary** (size shown) → **model** (`dict=yes/no`; dict reorders auto) → **runtime**. Missing Modal images are auto-deployed during ASR when tokens are set.
+`make asr` prompts: media → languages → **dictionary** (size shown) → **model** (`dict=yes/no`; dict reorders auto) → **runtime**. Missing Modal images are auto-deployed during ASR when tokens are set. Interrupted runs resume from a checkpoint when you repeat the same options; a finished run with the same options reports “already finished”.
 
 ## Directories
 

@@ -68,6 +68,64 @@ def _print_asr_segment(seg) -> None:
     print(flush=True)
 
 
+def _flush_asr_partial(
+    *,
+    paths,
+    ckpt,
+    origin_cues: list,
+    stats: list[dict],
+    video_path: Path,
+    wav_path: Path,
+    fp: str,
+    spec_id: str,
+    runtime: str,
+    asr_languages,
+    autodetect: bool,
+    dict_path: Path | None,
+    skip_log: list[str],
+    chunk_end: float,
+    final: bool = False,
+) -> None:
+    """Rewrite origin/stats (+ latest) and checkpoint after each chunk."""
+    from app.asr.checkpoint import mark_complete, save_checkpoint
+
+    write_srt(paths.origin, origin_cues)
+    write_srt(paths.latest_origin, origin_cues)
+    summary = {
+        "input": str(video_path),
+        "audio": str(wav_path),
+        "version_stem": paths.version_stem,
+        "run_stamp": paths.stamp,
+        "fingerprint": fp,
+        "origin_srt": str(paths.origin),
+        "asr_model": spec_id,
+        "asr_runtime": runtime,
+        "asr_languages": asr_languages,
+        "autodetect": autodetect,
+        "dictionary": str(dict_path) if dict_path else None,
+        "skip_log": skip_log,
+        "partial": not final,
+        "segment_count": len(stats),
+        "languages_seen": sorted({s["language"] for s in stats}),
+        "segments": stats,
+    }
+    text = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
+    paths.stats.write_text(text, encoding="utf-8")
+    paths.latest_stats.write_text(text, encoding="utf-8")
+
+    ckpt.segments = stats
+    ckpt.resume_after_sec = float(chunk_end)
+    if final:
+        mark_complete(ckpt)
+    else:
+        save_checkpoint(ckpt)
+    print(
+        f"  ↳ appended chunk → {paths.origin.name} "
+        f"({len(stats)} segments, through {chunk_end:.1f}s)",
+        flush=True,
+    )
+
+
 def run_asr(args: argparse.Namespace) -> int:
     use_interactive = args.interactive or args.input is None
     if use_interactive:
@@ -161,6 +219,140 @@ def run_asr(args: argparse.Namespace) -> int:
     print(f"Wrote {wav_path}", flush=True)
 
     from app.asr.backend import iter_asr_segments
+    from app.asr.checkpoint import (
+        checkpoint_path,
+        load_checkpoint,
+        make_fingerprint,
+        new_checkpoint,
+        save_checkpoint,
+    )
+    from app.asr.outputs import AsrOutputPaths, asr_output_paths
+    from app.asr.registry import resolve_model
+    from app.device import resolve_runtime as _resolve_runtime
+
+    # Resolve model early so checkpoint key uses the concrete id
+    try:
+        spec_peek, _peek_log = resolve_model(
+            languages=asr_languages,
+            autodetect=autodetect,
+            model_id=model_id,
+            prefer_dictionary=dict_path is not None,
+        )
+    except Exception as exc:  # noqa: BLE001
+        print(f"ASR setup failed: {exc}", file=sys.stderr)
+        return 1
+
+    runtime_resolved = _resolve_runtime(runtime_pref)
+    fp = make_fingerprint(
+        media_stem=stem,
+        model_id=spec_peek.id,
+        runtime=runtime_resolved,
+        languages=asr_languages,
+        autodetect=autodetect,
+        dictionary=dict_path,
+        audio_path=wav_path,
+    )
+    ckpt_file = checkpoint_path(out_dir, stem, spec_peek.id)
+    existing = load_checkpoint(ckpt_file)
+
+    if (
+        existing is not None
+        and existing.fingerprint == fp
+        and existing.is_complete
+    ):
+        print(
+            f"ASR already finished for this media/model/options "
+            f"(version {existing.version_stem}, "
+            f"{len(existing.segments)} segments). "
+            f"Checkpoint: {ckpt_file.name}",
+            flush=True,
+        )
+        return 0
+
+    resume_after = 0.0
+    start_index = 0
+    stats: list[dict] = []
+    origin_cues: list[tuple[float, float, str]] = []
+    ckpt = None
+
+    if (
+        existing is not None
+        and existing.fingerprint == fp
+        and existing.is_resumable
+    ):
+        ckpt = existing
+        stats = list(existing.segments)
+        origin_cues = [
+            (float(s["start"]), float(s["end"]), str(s["text"])) for s in stats
+        ]
+        resume_after = float(existing.resume_after_sec)
+        start_index = len(stats)
+        print(
+            f"Resuming interrupted ASR after {resume_after:.1f}s "
+            f"({len(stats)} segments kept; version {ckpt.version_stem})",
+            flush=True,
+        )
+    elif existing is not None and existing.fingerprint != fp:
+        print(
+            f"Ignoring prior checkpoint {ckpt_file.name} "
+            "(options or audio changed)",
+            flush=True,
+        )
+
+    # Paths + checkpoint before the iterator so each chunk can append outputs
+    if ckpt is None:
+        paths = asr_output_paths(out_dir, stem, spec_peek.id)
+        ckpt = new_checkpoint(
+            ckpt_file,
+            fingerprint=fp,
+            version_stem=paths.version_stem,
+            stamp=paths.stamp,
+            meta={
+                "input": str(video_path),
+                "audio": str(wav_path),
+                "asr_model": spec_peek.id,
+                "asr_runtime": runtime_resolved,
+                "asr_languages": asr_languages,
+                "autodetect": autodetect,
+                "dictionary": str(dict_path) if dict_path else None,
+            },
+        )
+        save_checkpoint(ckpt)
+    else:
+        paths = AsrOutputPaths(
+            version_stem=ckpt.version_stem,
+            stamp=ckpt.stamp,
+            model_id=spec_peek.id,
+            origin=out_dir / f"{ckpt.version_stem}.origin.srt",
+            stats=out_dir / f"{ckpt.version_stem}.stats.json",
+            latest_origin=out_dir / f"{stem}.origin.srt",
+            latest_stats=out_dir / f"{stem}.stats.json",
+        )
+        if origin_cues:
+            write_srt(paths.origin, origin_cues)
+            write_srt(paths.latest_origin, origin_cues)
+
+    skip_log_box: list[str] = []
+    runtime_box = {"value": runtime_resolved}
+
+    def _on_chunk_done(chunk_end: float) -> None:
+        _flush_asr_partial(
+            paths=paths,
+            ckpt=ckpt,
+            origin_cues=origin_cues,
+            stats=stats,
+            video_path=video_path,
+            wav_path=wav_path,
+            fp=fp,
+            spec_id=spec_peek.id,
+            runtime=runtime_box["value"],
+            asr_languages=asr_languages,
+            autodetect=autodetect,
+            dict_path=dict_path,
+            skip_log=skip_log_box,
+            chunk_end=chunk_end,
+            final=False,
+        )
 
     try:
         spec, runtime, skip_log, segment_iter = iter_asr_segments(
@@ -170,10 +362,16 @@ def run_asr(args: argparse.Namespace) -> int:
             dictionary_path=dict_path,
             model_id=model_id,
             runtime=runtime_pref,
+            resume_after_sec=resume_after,
+            start_index=start_index,
+            on_chunk_done=_on_chunk_done,
         )
     except Exception as exc:  # noqa: BLE001
         print(f"ASR setup failed: {exc}", file=sys.stderr)
         return 1
+
+    skip_log_box[:] = skip_log
+    runtime_box["value"] = runtime
 
     for line in skip_log:
         print(f"  {line}")
@@ -185,58 +383,90 @@ def run_asr(args: argparse.Namespace) -> int:
     )
     print("Transcribing…", flush=True)
 
-    origin_cues: list[tuple[float, float, str]] = []
-    stats: list[dict] = []
-
     try:
         for seg in segment_iter:
             _print_asr_segment(seg)
             stats.append(seg.stats_dict())
             origin_cues.append((seg.start, seg.end, seg.text))
+    except KeyboardInterrupt:
+        end = float(stats[-1]["end"]) if stats else resume_after
+        if stats:
+            _flush_asr_partial(
+                paths=paths,
+                ckpt=ckpt,
+                origin_cues=origin_cues,
+                stats=stats,
+                video_path=video_path,
+                wav_path=wav_path,
+                fp=fp,
+                spec_id=spec.id,
+                runtime=runtime,
+                asr_languages=asr_languages,
+                autodetect=autodetect,
+                dict_path=dict_path,
+                skip_log=skip_log,
+                chunk_end=end,
+                final=False,
+            )
+        print(
+            f"\nInterrupted — progress saved "
+            f"({len(stats)} segments through {end:.1f}s). "
+            f"Re-run with the same options to continue.",
+            file=sys.stderr,
+        )
+        return 130
     except NotImplementedError as exc:
         print(f"ASR worker not implemented: {exc}", file=sys.stderr)
         return 1
     except Exception as exc:  # noqa: BLE001
         print(f"ASR failed: {exc}", file=sys.stderr)
+        if stats:
+            end = float(stats[-1]["end"])
+            _flush_asr_partial(
+                paths=paths,
+                ckpt=ckpt,
+                origin_cues=origin_cues,
+                stats=stats,
+                video_path=video_path,
+                wav_path=wav_path,
+                fp=fp,
+                spec_id=spec.id,
+                runtime=runtime,
+                asr_languages=asr_languages,
+                autodetect=autodetect,
+                dict_path=dict_path,
+                skip_log=skip_log,
+                chunk_end=end,
+                final=False,
+            )
+            print(
+                f"Partial progress kept in {paths.origin.name} "
+                f"({len(stats)} segments).",
+                file=sys.stderr,
+            )
         return 1
 
     if not stats:
         print("No speech segments found.", file=sys.stderr)
         return 2
 
-    from app.asr.outputs import asr_output_paths
-
-    paths = asr_output_paths(out_dir, stem, spec.id)
-    write_srt(paths.origin, origin_cues)
-    print(f"Wrote {paths.origin}")
-
-    summary = {
-        "input": str(video_path),
-        "audio": str(wav_path),
-        "version_stem": paths.version_stem,
-        "run_stamp": paths.stamp,
-        "origin_srt": str(paths.origin),
-        "asr_model": spec.id,
-        "asr_runtime": runtime,
-        "asr_languages": asr_languages,
-        "autodetect": autodetect,
-        "dictionary": str(dict_path) if dict_path else None,
-        "skip_log": skip_log,
-        "segment_count": len(stats),
-        "languages_seen": sorted({s["language"] for s in stats}),
-        "segments": stats,
-    }
-    paths.stats.write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    print(f"Wrote {paths.stats}")
-
-    # Unversioned “latest” aliases for this media (overwrite OK)
-    write_srt(paths.latest_origin, origin_cues)
-    paths.latest_stats.write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2),
-        encoding="utf-8",
+    end = float(stats[-1]["end"])
+    _flush_asr_partial(
+        paths=paths,
+        ckpt=ckpt,
+        origin_cues=origin_cues,
+        stats=stats,
+        video_path=video_path,
+        wav_path=wav_path,
+        fp=fp,
+        spec_id=spec.id,
+        runtime=runtime,
+        asr_languages=asr_languages,
+        autodetect=autodetect,
+        dict_path=dict_path,
+        skip_log=skip_log,
+        chunk_end=end,
+        final=True,
     )
     print(f"Updated latest → {paths.latest_origin.name}, {paths.latest_stats.name}")
     print(

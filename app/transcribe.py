@@ -73,6 +73,9 @@ def iter_segments(
     multilingual: bool = True,
     initial_prompt: str | None = None,
     hotwords: str | None = None,
+    resume_after_sec: float = 0.0,
+    start_index: int = 0,
+    on_chunk_done=None,
 ) -> Iterator[Segment]:
     """
     Yield transcribed segments as they are produced.
@@ -82,6 +85,8 @@ def iter_segments(
     per chunk, then that chunk is transcribed.
 
     initial_prompt / hotwords bias decoding toward domain terms (e.g. budo).
+    resume_after_sec skips VAD chunks already covered by a checkpoint.
+    on_chunk_done(end_sec) is called after each finished VAD chunk.
     """
     model = get_whisper_model(model_size, device, compute_type)
     audio = decode_audio(str(audio_path), sampling_rate=SAMPLE_RATE)
@@ -106,8 +111,10 @@ def iter_segments(
     if not chunks:
         return
 
-    index = 0
+    index = start_index
     for chunk_start, chunk_end in chunks:
+        if (chunk_end / SAMPLE_RATE) <= resume_after_sec + 1e-3:
+            continue
         chunk = audio[chunk_start:chunk_end]
         if chunk.size == 0:
             continue
@@ -163,3 +170,5 @@ def iter_segments(
                 compression_ratio=float(seg.compression_ratio),
                 temperature=float(seg.temperature),
             )
+        if on_chunk_done is not None:
+            on_chunk_done(chunk_end / SAMPLE_RATE)

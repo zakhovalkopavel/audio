@@ -12,7 +12,12 @@ Priority, language eligibility, dictionary formats, local vs Modal, and the
    - `subtitles/<media>.<model>.<YYYYMMDD-HHMMSS>.stats.json`
    - `subtitles/<media>.origin.srt` / `<media>.stats.json` (latest run only)  
    Same model re-runs get a new datetime; different models never overwrite each other.  
-   If Modal image is missing, ASR **auto-deploys** it (needs `MODAL_TOKEN_*`).
+   If Modal image is missing, ASR **auto-deploys** it (needs `MODAL_TOKEN_*`).  
+   After **each** VAD/Modal chunk, results are appended to the versioned
+   `origin.srt` / `stats.json` (and latest aliases); progress also lives in
+   `subtitles/<media>.<model>.asr.ckpt.json`.  
+   Interrupt (Ctrl+C) → re-run with the **same** options to resume; if that run already
+   completed, ASR prints “already finished” and exits.
 3. `make translate` — pick a versioned or latest stats/SRT/text → `*.{lang}.srt` / `.txt`  
    (stem follows the chosen input, so versioned ASR → versioned translate outputs)
 
@@ -67,15 +72,29 @@ API still uses ~50s PCM windows (API constraint); phrase cuts there are coarser.
 
 ```
 dictionary-sources/ → make dict → dictionaries/budo_phrases.json
+   (phrases + entries[{phrase,count,origin}] + scoring; no model truncation)
                                       ↓ at ASR time for selected model
+                                 fit to DictLimits using count / quantiles
+                                      ↓
                                  in-memory model payload
 ```
 
-- Cohere: vocabulary ignored (logged); empty bias
-- Whisper: `initial_prompt` + `hotwords`
-- Qwen: `prompt_context`
-- Granite: `keywords`
-- Google: `phrase_set`
+Shared build keeps **all** Latin phrases (diacritic duplicates like
+Aikidō/Aikidô fold to one Hepburn form). Each entry’s `count` is source
+occurrence (or a high synthetic count for curated/Wikipedia phrases; single-word
+curated gets +1 over multi-word). Truncation happens **only** when building the
+selected model’s context (`load_model_dictionary`), ordered by count then
+word-count (single words before multi-word phrases) and
+`DICTIONARY_FIT_QUANTILE` (default `p50`): prefer terms ≥ that quantile, then
+fill the remaining budget.
+
+| Model | Dict format | Runtime budget (`DictLimits`) |
+|-------|-------------|-------------------------------|
+| Cohere | none | ignored |
+| Whisper | `initial_prompt` + `hotwords` | ~280 prompt chars (+ hotwords builder cap) |
+| Qwen | `prompt_context` | ≤10 000 tokens (~context) |
+| Granite | `keywords` | ≤2000 phrases |
+| Google | `phrase_set` | ≤500 phrases |
 
 Optional cache of all formats: `python -m app.build_dictionary --all-models`.
 

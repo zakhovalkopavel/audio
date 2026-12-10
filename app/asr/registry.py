@@ -50,6 +50,20 @@ class AudioLimits:
 
 
 @dataclass(frozen=True)
+class DictLimits:
+    """
+    Per-model vocabulary / prompt budget (applied only when building
+    the runtime dictionary payload — not when writing shared phrases).
+    """
+
+    max_phrases: int | None = None
+    max_prompt_chars: int | None = None
+    # Approximate token budget (chars ≈ tokens * 4) when models publish one
+    max_prompt_tokens: int | None = None
+    notes: str = ""
+
+
+@dataclass(frozen=True)
 class ModelSpec:
     id: str
     display_name: str
@@ -62,6 +76,7 @@ class ModelSpec:
     # Modal class name (one container image per model); None = not Modal-deployable
     modal_cls: str | None = None
     audio_limits: AudioLimits = AudioLimits()
+    dict_limits: DictLimits = DictLimits()
 
 
 MODELS: dict[str, ModelSpec] = {
@@ -80,6 +95,7 @@ MODELS: dict[str, ModelSpec] = {
             prefer_chunk_seconds=None,
             notes="Official max upload 25MB; split longer files",
         ),
+        dict_limits=DictLimits(notes="No custom vocabulary"),
     ),
     "qwen3-asr-1.7b": ModelSpec(
         id="qwen3-asr-1.7b",
@@ -96,6 +112,10 @@ MODELS: dict[str, ModelSpec] = {
             prefer_chunk_seconds=1200.0,
             notes="Native ≤1200s; longer audio must be chunked",
         ),
+        dict_limits=DictLimits(
+            max_prompt_tokens=10_000,  # official context enhancement cap
+            notes="context / system prompt ≤10k tokens",
+        ),
     ),
     "granite-speech-5.0-2b": ModelSpec(
         id="granite-speech-5.0-2b",
@@ -111,6 +131,10 @@ MODELS: dict[str, ModelSpec] = {
             max_request_seconds=120.0,  # ~2 min recommended / audio.cpp pass
             prefer_chunk_seconds=120.0,
             notes="Best ≤~2 min segments; split longer with VAD",
+        ),
+        dict_limits=DictLimits(
+            max_phrases=2000,
+            notes="keywords list capped at 2000",
         ),
     ),
     "whisper-large-v3": ModelSpec(
@@ -129,6 +153,10 @@ MODELS: dict[str, ModelSpec] = {
             prefer_chunk_seconds=30.0,
             notes="Inference via ≤30s VAD chunks; Modal transfer capped 200MB",
         ),
+        dict_limits=DictLimits(
+            max_prompt_chars=280,  # initial_prompt share of 448-token text ctx
+            notes="initial_prompt ~280 chars; hotwords further capped in builder",
+        ),
     ),
     "google-stt": ModelSpec(
         id="google-stt",
@@ -144,6 +172,10 @@ MODELS: dict[str, ModelSpec] = {
             max_request_seconds=60.0,  # sync Recognize ~1 min
             prefer_chunk_seconds=50.0,
             notes="Sync API ~60s; we already chunk at ~50s",
+        ),
+        dict_limits=DictLimits(
+            max_phrases=500,
+            notes="speech_contexts phrase hints (practical sync budget)",
         ),
     ),
 }

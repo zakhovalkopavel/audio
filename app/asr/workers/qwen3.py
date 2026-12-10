@@ -223,6 +223,10 @@ def iter_segments(
     text = (getattr(result, "text", None) or "").strip()
     stamps = getattr(result, "time_stamps", None) if _asr_has_aligner else None
 
+    resume_after_sec = float(_kwargs.get("resume_after_sec") or 0.0)
+    start_index = int(_kwargs.get("start_index") or 0)
+    on_chunk_done = _kwargs.get("on_chunk_done")
+
     cues = _group_word_timestamps(list(stamps or []))
     if not cues:
         if not text:
@@ -230,9 +234,15 @@ def iter_segments(
         duration = _audio_duration_sec(audio_path)
         cues = [(0.0, max(duration, 0.01), text)]
 
-    for i, (start, end, cue_text) in enumerate(cues, start=1):
+    index = start_index
+    last_end = resume_after_sec
+    for start, end, cue_text in cues:
+        if float(end) <= resume_after_sec + 1e-3:
+            continue
+        index += 1
+        last_end = float(end)
         yield Segment(
-            index=i,
+            index=index,
             start=float(start),
             end=float(end),
             text=cue_text,
@@ -243,3 +253,5 @@ def iter_segments(
             compression_ratio=0.0,
             temperature=0.0,
         )
+    if on_chunk_done is not None and index > start_index:
+        on_chunk_done(last_end)

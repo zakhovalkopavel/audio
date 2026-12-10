@@ -33,7 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-phrases",
         type=int,
         default=None,
-        help="Max phrases to keep (default: DICTIONARY_MAX_PHRASES or 200)",
+        help=(
+            "Optional cap on source-derived phrases "
+            "(default: DICTIONARY_MAX_PHRASES; empty/0 = unlimited)"
+        ),
     )
     parser.add_argument(
         "--all-models",
@@ -56,21 +59,21 @@ def run(argv: list[str] | None = None) -> int:
         args.output
         or os.environ.get("DICTIONARY_PATH", "/dictionaries/budo_phrases.json")
     )
-    try:
-        max_phrases = int(
-            args.max_phrases
-            if args.max_phrases is not None
-            else os.environ.get("DICTIONARY_MAX_PHRASES", "200")
-        )
-    except ValueError:
-        max_phrases = 200
+    from app.dictionary import parse_max_phrases
+
+    max_phrases = (
+        parse_max_phrases(args.max_phrases)
+        if args.max_phrases is not None
+        else parse_max_phrases(os.environ.get("DICTIONARY_MAX_PHRASES"))
+    )
 
     if not source.is_file():
         print(f"Source dictionary not found: {source}", file=sys.stderr)
         return 1
 
     path = build_resulting_dictionary(source, output, max_phrases=max_phrases)
-    print(f"Wrote {path} (shared phrases, {max_phrases=})")
+    cap = max_phrases if max_phrases is not None else "unlimited"
+    print(f"Wrote {path} (shared phrases, max_phrases={cap})")
 
     if args.all_models:
         out_dir = Path(os.environ.get("DICTIONARIES_DIR", "/dictionaries"))

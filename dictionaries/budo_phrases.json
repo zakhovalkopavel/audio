@@ -1,207 +1,2125 @@
 {
-  "version": 1,
+  "version": 2,
   "source_file": "japanese_terms_updated.json",
-  "phrase_count": 200,
+  "phrase_count": 350,
+  "scoring": {
+    "unit": "occurrence_count",
+    "description": "count = how many times the term appeared in the source dump (japanese_terms_updated.json); diacritic variants (Aikidō/Aikidô) are folded to one Hepburn form (max count). Curated / Wikipedia phrases use a synthetic count of max_source_count+1 (here 405; +1 more for single-word) so model-fit keeps them when truncating. At equal count, single-word terms outrank multi-word phrases.",
+    "source_phrase_count": 105,
+    "curated_phrase_count": 245,
+    "max_source_count": 404,
+    "count_quantiles": {
+      "p25": 2.0,
+      "p50": 3.0,
+      "p75": 8.0,
+      "p90": 40.6,
+      "p95": 68.9,
+      "p99": 180.56
+    },
+    "quantile_note": "Quantiles are over source occurrence counts only (used by DICTIONARY_FIT_QUANTILE at ASR time)."
+  },
   "phrases": [
-    "Jōdō",
-    "jodo",
-    "Sensei",
-    "Ryū",
-    "ryu",
-    "SMR",
-    "Dan",
-    "Musō",
-    "muso",
-    "Shintō",
-    "shinto",
-    "Dōjō",
-    "dojo",
-    "Jō",
-    "jo",
-    "Iaidō",
-    "iaido",
-    "Shintō Musō Ryū Jōdō",
-    "shintomusoryujodo",
-    "Aikidō",
-    "aikido",
-    "Kaiden",
-    "Menkyō",
-    "menkyo",
-    "Gasshuku",
-    "Shihan",
-    "Shōden",
-    "shoden",
-    "Shōmokuroku",
-    "shomokuroku",
-    "Jōdō SMR",
-    "jodosmr",
-    "Budō",
-    "budo",
-    "Gōmokuroku",
-    "gomokuroku",
-    "Jūdō",
-    "judo",
-    "Kūden",
-    "kuden",
-    "Seiryūkai",
-    "seiryukai",
-    "Chūden",
-    "chuden",
-    "Menkyō Kaiden SMR",
-    "menkyokaidensmr",
-    "Menkyō Kaiden",
-    "menkyokaiden",
-    "Okuiri",
-    "Dō",
-    "do",
-    "Iai",
-    "Shintō Musō Ryū Jō",
-    "shintomusoryujo",
-    "Katori",
-    "SMR Jō",
-    "smrjo",
-    "Aikikai",
-    "Shinden",
-    "Shintō Musō Ryū",
-    "shintomusoryu",
-    "Shōdō",
-    "shodo",
-    "Tenshin",
-    "Tenshin Shōden Katori Shintō Ryū",
-    "tenshinshodenkatorishintoryu",
-    "Yoseikan",
-    "Gōmokuroku SMR",
-    "gomokurokusmr",
-    "Kata",
-    "Okuiri-shō",
-    "okuirisho",
-    "Karate",
-    "Jōdō Gasshuku",
-    "jodogasshuku",
-    "Kenjutsu",
-    "Iaijutsu",
-    "Shōmokuroku SMR",
-    "shomokurokusmr",
-    "SMR Jōdō",
-    "smrjodo",
-    "Kobudo",
-    "Ryū Iaijutsu",
-    "ryuiaijutsu",
-    "Taichi",
-    "Karatedō",
-    "karatedo",
-    "Shumeikai",
-    "Tai",
     "Aikibudo",
-    "Iaidō Jōdō",
-    "iaidojodo",
-    "Kyû",
-    "kyu",
-    "Musō Shinden Ryū",
-    "musoshindenryu",
-    "Ōtake",
-    "otake",
-    "Sempai",
-    "Shindō",
-    "shindo",
-    "Jōdō Shintō Musō Ryū",
-    "jodoshintomusoryu",
-    "Mūsōkai",
-    "musokai",
-    "Rembukan",
-    "Ryūshin",
-    "ryushin",
-    "Seiryūkai-Europe",
-    "seiryukaieurope",
-    "Sho",
-    "Yoseikan Budō",
-    "yoseikanbudo",
+    "Aikidō",
     "aikidō-giyoshin",
-    "aikidogiyoshin",
-    "Chūdan",
-    "chudan",
-    "dan Aikidō",
-    "danaikido",
-    "dan Aikikai",
-    "danaikikai",
-    "Dan Kyû",
-    "dankyu",
-    "Dan Shihan",
-    "danshihan",
-    "dan Shintō Musō Ryū Jō",
-    "danshintomusoryujo",
-    "dōjō Tai",
-    "dojotai",
-    "Dōshū",
-    "doshu",
-    "Hōjōjutsu",
-    "hojojutsu",
-    "jiu-jitsu",
-    "jiujitsu",
-    "Jōdōkai",
-    "jodokai",
-    "Kusarigamajutsu",
-    "Musō-ryū",
-    "musoryu",
-    "Musō Shinden Ryū Iai",
-    "musoshindenryuiai",
-    "Musō Shinden Ryū Iaidō",
-    "musoshindenryuiaido",
-    "Nikyū",
-    "nikyu",
-    "Ran-ai",
-    "ranai",
-    "RyūHa",
-    "ryuha",
-    "Seiryūkai Shihan",
-    "seiryukaishihan",
-    "Budō Aikidō",
-    "budoaikido",
+    "Aikikai",
+    "Asayama Ichiden-ryū",
+    "Ataritō",
+    "Aun",
+    "Battō",
+    "bōjutsu",
+    "bokken",
+    "bokutō",
+    "Budō",
+    "Bukendo",
     "Chū",
-    "chu",
-    "Dan Iai",
-    "daniai",
+    "Chūdan",
+    "Chūden",
+    "Chuwa-ryū tankenjutsu",
+    "Dan",
+    "Deai",
+    "denshō",
+    "Dō",
+    "Dō barai uchi",
+    "Dobo",
+    "Dōjō",
     "dōjō-cho",
-    "dojocho",
-    "Iaidō Musō Shinden Ryū",
-    "iaidomusoshindenryu",
+    "dōjōs",
+    "Dokumyōken",
+    "Dōshū",
+    "Fukuoka",
+    "furikaburi",
+    "furikamuri",
+    "Fuzoku ryūha",
+    "Gan tsubushi",
+    "Gansekiotoshi",
+    "Gasshuku",
+    "Gi-Yō-Shin",
+    "Go-mokuroku",
+    "Gohon no midare",
+    "Gohon-no-midare",
+    "Gokui-kata",
+    "Gōmokuroku",
+    "Gyakute tsuki",
+    "Gyakute uchi",
+    "Gyakutō",
+    "hanbō",
+    "Harai dome",
+    "Hasegawa Eishin-ryū",
+    "hassei",
+    "Hassō",
+    "hayanuki",
+    "Hiden Gokui",
+    "Hiki tsute",
+    "Hikiotoshi uchi",
+    "Hissage",
+    "Hissage no kamae",
+    "Hōjōjutsu",
+    "Honbu-dōjō",
+    "Honte uchi",
+    "Hoso michi",
+    "Iai",
+    "Iaidō",
+    "Iaijutsu",
+    "Ichi monji",
+    "Ichi no Tachi",
+    "Ichi rei",
+    "Ichi riki",
+    "Ikkaku-ryū",
+    "Ikkaku-ryū juttejutsu",
+    "In'yō Shintai",
+    "In'yō Shintai Kaewaza",
+    "Inazuma",
+    "Ise Jitoku Tenshin-ryū",
+    "Isshin-ryū",
+    "Isshin-ryū kusarigamajutsu",
+    "Itomagoi",
+    "Ittatsu-ryū",
+    "Ittatsu-ryū hojōjutsu",
+    "Ittō-ryū",
+    "Iwanami",
+    "Jigo Tenshin-ryū",
+    "jitte",
+    "jiu-jitsu",
+    "jiu-jutsu",
+    "Jō",
+    "jōdan",
+    "Jōdō",
+    "Jōdōkai",
+    "Jōjutsu",
+    "Joseki",
+    "Ju monji",
+    "Jūdō",
     "Jujutsu",
-    "Katori Shintō Ryū",
-    "katorishintoryu",
+    "Jun-shidōin",
+    "Juntō",
+    "jutte",
+    "Juttejutsu",
+    "Kabezoi",
+    "Kaeshi tsuki",
+    "Kage",
+    "Kaiden",
+    "kaishakunin",
+    "kamae",
+    "Kami",
+    "Karate",
+    "Karatedō",
+    "Kasa no shita",
+    "Kashima Jikishinkage-ryū",
+    "Kashima Shin-ryū",
+    "Kashima Shintō-ryū",
+    "Kasumi",
+    "Kasumi no midare",
+    "Kasumi Shintō-ryū",
+    "Kasumi Shintō-ryū kenjutsu",
+    "Kasumiken",
+    "Kata",
+    "Katori",
+    "Kazari",
+    "Keijojutsu",
+    "keikō",
     "Ken",
     "Kendō",
-    "kendo",
+    "Kengome",
+    "Kengome no midare",
+    "Kenjutsu",
+    "kenshi",
+    "kiai",
+    "Kihon",
+    "kihon no uchi tsuki waza",
+    "Kiri kake",
+    "kirima",
+    "Kobudo",
+    "Kobushidori",
+    "Kodachi",
+    "Kodachi otoshi",
+    "Kōdōkan",
+    "Kōga-ryū",
+    "Korantō",
+    "koryū",
+    "Kote dome",
+    "Kote garami",
     "Ku",
+    "Kūden",
+    "Kumitachi",
+    "Kuraiyurumi",
+    "Kuri hanashi",
+    "Kuri tsuke",
+    "kusarigama",
+    "Kusarigamajutsu",
+    "Kyū",
+    "kyūdō",
+    "maai",
+    "Maki otoshi",
+    "Menkyō",
+    "Menkyo Kaiden",
+    "Midare dome",
+    "Mijin",
+    "Mikaeri",
+    "Miyamoto",
     "Mokuroku",
+    "Moniri",
+    "Monomi",
+    "Mugai-ryū",
+    "Murakumo",
+    "Musashi",
+    "Musō",
+    "Musō Gonnosuke Katsuyoshi",
+    "Musō Jikiden Eishin-ryū",
+    "Musō Shinden Eishin-ryū",
+    "Musō Shinden-ryū",
+    "Musō-ryū",
+    "Mūsōkai",
+    "naginata",
+    "naginatajutsu",
+    "Namigaeshi",
+    "Neya no uchi",
+    "Nikyū",
+    "no",
+    "nodachi",
+    "nōtō",
+    "nukitsuke",
+    "Nukiuchi",
+    "ōdachi",
+    "Oikakegiri",
+    "Ōji",
+    "oku-iai",
+    "Oku-iri",
+    "Oku-iri-sho",
+    "Okuden",
+    "Okuiri",
+    "Okuiri-shō",
+    "Ōmori-ryū",
+    "Omote",
+    "Ono-ha Ittō-ryū",
+    "Ōsato",
+    "Oshi zume",
+    "Ōtake",
+    "Rai uchi",
+    "Ran ai",
+    "Ran ai kodachi",
+    "Ran ai odachi",
+    "Ran-ai",
+    "rei",
+    "reiho",
+    "Rembukan",
+    "Rentatsu",
+    "Ryoushihikitsure",
+    "Ryozume",
+    "Ryū",
+    "Ryū-no-Ibuki",
+    "RyūHa",
+    "Ryūshin",
+    "Ryūtō",
+    "Sakan",
+    "Sakan no midare",
+    "Samidare",
+    "Satō",
+    "Satsuki Ame",
+    "saya",
+    "Sayu dome",
+    "sdkbudo",
+    "Seichūtō",
+    "Seigan",
+    "Seiryūkai",
+    "Seiryūkai-Europe",
+    "Seitei Jōdō",
+    "seiteigata",
+    "seiza",
     "seminariobudo",
-    "Sho Chū Ku",
-    "shochuku",
-    "Aikidō Iaidō",
-    "aikidoiaido",
-    "Aikidō Yoseikan Karatedō",
-    "aikidoyoseikankaratedo",
-    "Aikikai Shihan",
-    "aikikaishihan",
-    "Budō jōdō aikidō iaidō shōdō",
-    "budojodoaikidoiaidoshodo",
-    "Bukendo",
-    "Chūdan Ran-ai",
-    "chudanranai",
-    "dan Aikibudo",
-    "danaikibudo",
-    "dan Iaidō",
-    "daniaido",
-    "dan Karatedō",
-    "dankaratedo",
-    "Dan Kendō",
-    "dankendo",
-    "Dan Shihan SMR Jodo",
-    "danshihansmrjodo",
-    "Dan SMR",
-    "dansmr",
-    "dan Yoseikan Budō",
-    "danyoseikanbudo",
-    "Gi-Yō-Shin",
-    "giyoshin"
+    "Sempai",
+    "Sengachi",
+    "senpai",
+    "Sensei",
+    "Shamen",
+    "Shamen no midare",
+    "Shiaikuchi",
+    "Shiatsu",
+    "shidachi",
+    "Shihan",
+    "Shihogiri",
+    "Shimizu",
+    "Shimomura-ha",
+    "Shin shin",
+    "Shinden",
+    "Shinden-ryū",
+    "Shindō",
+    "Shindō Musō-ryū",
+    "Shinmyōken",
+    "Shinobu",
+    "Shintō",
+    "Shintō Kasumi-ryū",
+    "Shintō Musō-ryū",
+    "Shintō-ryū",
+    "Shintō-ryū kenjutsu",
+    "shisei",
+    "Shiten-ryū",
+    "Sho",
+    "Sho-mokuroku",
+    "Shōchi-ryū",
+    "Shōden",
+    "Shōdō",
+    "Shohattō",
+    "shōmen",
+    "Shōmokuroku",
+    "Shumeikai",
+    "Shūri",
+    "Sintō",
+    "SMR",
+    "Sodesurigaeshi",
+    "Sodome",
+    "sōjutsu",
+    "Somakuri",
+    "Sosuishi-ryū",
+    "sotai dosa",
+    "suigetsu",
+    "Suio-ryū",
+    "summergasshuku",
+    "Sunegakoi",
+    "sutekki-jutsu",
+    "sutemi",
+    "suwari-waza",
+    "Tachi otoshi",
+    "Tachi otoshi no midare",
+    "Tachi Uchi-no-Kurai",
+    "tachi-waza",
+    "tachihiza",
+    "Tai",
+    "Tai atari",
+    "Tai hazushi uchi",
+    "Tai hazushi uchi hidari",
+    "Tai hazushi uchi migi",
+    "Taichi",
+    "Taisha",
+    "Takaji",
+    "Takenouchi Santo-ryū",
+    "Takiotoshi",
+    "Tanashita",
+    "tandoku dosa",
+    "Tanimura-ha",
+    "tanjō",
+    "Tanjōjutsu",
+    "Tanren",
+    "tantō",
+    "tatehiza",
+    "Tendō-ryū",
+    "tenouchi",
+    "Tenshin",
+    "Tenshin Shōden Katori Shintō-ryū",
+    "Tenshinshō-den",
+    "tessen",
+    "Torabashiiri",
+    "Toraissoku",
+    "Towaki",
+    "Tozume",
+    "Tsuba wari",
+    "Tsubamegaeshi",
+    "Tsukekomi",
+    "Tsuki dashi",
+    "Tsuki hazushi uchi",
+    "Tsuki zue",
+    "Tsukikage",
+    "Tsume Iai-no-Kurai",
+    "Tsumeiai-no-Kurai",
+    "Uchi tsuke",
+    "Uchida-ryū",
+    "Uchida-ryū tanjōjutsu",
+    "uchidachi",
+    "Uchiwake",
+    "Ukan",
+    "Ukeire",
+    "Ukenagashi",
+    "Ukigumo",
+    "Ura",
+    "Urokogaeshi",
+    "Ushiro zue",
+    "Utō",
+    "Wado-ryū",
+    "wakizashi",
+    "Yaegaki",
+    "Yamaoroshi",
+    "Yamiuchi",
+    "Yokogiri dome",
+    "Yokogumo",
+    "Yoseikan",
+    "Yotsuya",
+    "Yukichigai",
+    "Yukitsure",
+    "Yumemakura",
+    "zanshin",
+    "Zen Nihon Kendō Renmei",
+    "Zetsumyōken"
+  ],
+  "entries": [
+    {
+      "phrase": "Aikibudo",
+      "count": 6,
+      "origin": "source"
+    },
+    {
+      "phrase": "Aikidō",
+      "count": 64,
+      "origin": "source"
+    },
+    {
+      "phrase": "aikidō-giyoshin",
+      "count": 4,
+      "origin": "source"
+    },
+    {
+      "phrase": "Aikikai",
+      "count": 17,
+      "origin": "source"
+    },
+    {
+      "phrase": "Asayama Ichiden-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Ataritō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Aun",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Battō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "bōjutsu",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "bokken",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "bokutō",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Budō",
+      "count": 47,
+      "origin": "source"
+    },
+    {
+      "phrase": "Bukendo",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Chū",
+      "count": 3,
+      "origin": "source"
+    },
+    {
+      "phrase": "Chūdan",
+      "count": 4,
+      "origin": "source"
+    },
+    {
+      "phrase": "Chūden",
+      "count": 33,
+      "origin": "source"
+    },
+    {
+      "phrase": "Chuwa-ryū tankenjutsu",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Dan",
+      "count": 142,
+      "origin": "source"
+    },
+    {
+      "phrase": "Deai",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "denshō",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Dō",
+      "count": 23,
+      "origin": "source"
+    },
+    {
+      "phrase": "Dō barai uchi",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Dobo",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Dōjō",
+      "count": 98,
+      "origin": "source"
+    },
+    {
+      "phrase": "dōjō-cho",
+      "count": 3,
+      "origin": "source"
+    },
+    {
+      "phrase": "dōjōs",
+      "count": 1,
+      "origin": "source"
+    },
+    {
+      "phrase": "Dokumyōken",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Dōshū",
+      "count": 4,
+      "origin": "source"
+    },
+    {
+      "phrase": "Fukuoka",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "furikaburi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "furikamuri",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Fuzoku ryūha",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Gan tsubushi",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Gansekiotoshi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Gasshuku",
+      "count": 56,
+      "origin": "source"
+    },
+    {
+      "phrase": "Gi-Yō-Shin",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Go-mokuroku",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Gohon no midare",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Gohon-no-midare",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Gokui-kata",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Gōmokuroku",
+      "count": 39,
+      "origin": "source"
+    },
+    {
+      "phrase": "Gyakute tsuki",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Gyakute uchi",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Gyakutō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "hanbō",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Harai dome",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Hasegawa Eishin-ryū",
+      "count": 405,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "hassei",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Hassō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "hayanuki",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Hiden Gokui",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Hiki tsute",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Hikiotoshi uchi",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Hissage",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Hissage no kamae",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Hōjōjutsu",
+      "count": 4,
+      "origin": "source"
+    },
+    {
+      "phrase": "Honbu-dōjō",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Honte uchi",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Hoso michi",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Iai",
+      "count": 21,
+      "origin": "source"
+    },
+    {
+      "phrase": "Iaidō",
+      "count": 86,
+      "origin": "source"
+    },
+    {
+      "phrase": "Iaijutsu",
+      "count": 9,
+      "origin": "source"
+    },
+    {
+      "phrase": "Ichi monji",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ichi no Tachi",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Ichi rei",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ichi riki",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ikkaku-ryū",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Ikkaku-ryū juttejutsu",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "In'yō Shintai",
+      "count": 405,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "In'yō Shintai Kaewaza",
+      "count": 405,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Inazuma",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ise Jitoku Tenshin-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Isshin-ryū",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Isshin-ryū kusarigamajutsu",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Itomagoi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Ittatsu-ryū",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Ittatsu-ryū hojōjutsu",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Ittō-ryū",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Iwanami",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Jigo Tenshin-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "jitte",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "jiu-jitsu",
+      "count": 4,
+      "origin": "source"
+    },
+    {
+      "phrase": "jiu-jutsu",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Jō",
+      "count": 96,
+      "origin": "source"
+    },
+    {
+      "phrase": "jōdan",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Jōdō",
+      "count": 404,
+      "origin": "source"
+    },
+    {
+      "phrase": "Jōdōkai",
+      "count": 4,
+      "origin": "source"
+    },
+    {
+      "phrase": "Jōjutsu",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Joseki",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Ju monji",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Jūdō",
+      "count": 37,
+      "origin": "source"
+    },
+    {
+      "phrase": "Jujutsu",
+      "count": 3,
+      "origin": "source"
+    },
+    {
+      "phrase": "Jun-shidōin",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Juntō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "jutte",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Juttejutsu",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Kabezoi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Kaeshi tsuki",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Kage",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Kaiden",
+      "count": 58,
+      "origin": "source"
+    },
+    {
+      "phrase": "kaishakunin",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "kamae",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Kami",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Karate",
+      "count": 11,
+      "origin": "source"
+    },
+    {
+      "phrase": "Karatedō",
+      "count": 7,
+      "origin": "source"
+    },
+    {
+      "phrase": "Kasa no shita",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Kashima Jikishinkage-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Kashima Shin-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Kashima Shintō-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Kasumi",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Kasumi no midare",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Kasumi Shintō-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Kasumi Shintō-ryū kenjutsu",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Kasumiken",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Kata",
+      "count": 12,
+      "origin": "source"
+    },
+    {
+      "phrase": "Katori",
+      "count": 20,
+      "origin": "source"
+    },
+    {
+      "phrase": "Kazari",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Keijojutsu",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "keikō",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Ken",
+      "count": 3,
+      "origin": "source"
+    },
+    {
+      "phrase": "Kendō",
+      "count": 3,
+      "origin": "source"
+    },
+    {
+      "phrase": "Kengome",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Kengome no midare",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Kenjutsu",
+      "count": 10,
+      "origin": "source"
+    },
+    {
+      "phrase": "kenshi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "kiai",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Kihon",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "kihon no uchi tsuki waza",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Kiri kake",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "kirima",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Kobudo",
+      "count": 8,
+      "origin": "source"
+    },
+    {
+      "phrase": "Kobushidori",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Kodachi",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Kodachi otoshi",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Kōdōkan",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Kōga-ryū",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Korantō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "koryū",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Kote dome",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Kote garami",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ku",
+      "count": 3,
+      "origin": "source"
+    },
+    {
+      "phrase": "Kūden",
+      "count": 36,
+      "origin": "source"
+    },
+    {
+      "phrase": "Kumitachi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Kuraiyurumi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Kuri hanashi",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Kuri tsuke",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "kusarigama",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Kusarigamajutsu",
+      "count": 4,
+      "origin": "source"
+    },
+    {
+      "phrase": "Kyū",
+      "count": 6,
+      "origin": "source"
+    },
+    {
+      "phrase": "kyūdō",
+      "count": 1,
+      "origin": "source"
+    },
+    {
+      "phrase": "maai",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Maki otoshi",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Menkyō",
+      "count": 58,
+      "origin": "source"
+    },
+    {
+      "phrase": "Menkyo Kaiden",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Midare dome",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Mijin",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Mikaeri",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Miyamoto",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Mokuroku",
+      "count": 3,
+      "origin": "source"
+    },
+    {
+      "phrase": "Moniri",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Monomi",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Mugai-ryū",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Murakumo",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Musashi",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Musō",
+      "count": 140,
+      "origin": "source"
+    },
+    {
+      "phrase": "Musō Gonnosuke Katsuyoshi",
+      "count": 405,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Musō Jikiden Eishin-ryū",
+      "count": 405,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Musō Shinden Eishin-ryū",
+      "count": 405,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Musō Shinden-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Musō-ryū",
+      "count": 4,
+      "origin": "source"
+    },
+    {
+      "phrase": "Mūsōkai",
+      "count": 5,
+      "origin": "source"
+    },
+    {
+      "phrase": "naginata",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "naginatajutsu",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Namigaeshi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Neya no uchi",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Nikyū",
+      "count": 4,
+      "origin": "source"
+    },
+    {
+      "phrase": "no",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "nodachi",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "nōtō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "nukitsuke",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Nukiuchi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "ōdachi",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Oikakegiri",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Ōji",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "oku-iai",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Oku-iri",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Oku-iri-sho",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Okuden",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Okuiri",
+      "count": 27,
+      "origin": "source"
+    },
+    {
+      "phrase": "Okuiri-shō",
+      "count": 12,
+      "origin": "source"
+    },
+    {
+      "phrase": "Ōmori-ryū",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Omote",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Ono-ha Ittō-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Ōsato",
+      "count": 1,
+      "origin": "source"
+    },
+    {
+      "phrase": "Oshi zume",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ōtake",
+      "count": 6,
+      "origin": "source"
+    },
+    {
+      "phrase": "Rai uchi",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ran ai",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ran ai kodachi",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ran ai odachi",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ran-ai",
+      "count": 4,
+      "origin": "source"
+    },
+    {
+      "phrase": "rei",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "reiho",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Rembukan",
+      "count": 5,
+      "origin": "source"
+    },
+    {
+      "phrase": "Rentatsu",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Ryoushihikitsure",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Ryozume",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Ryū",
+      "count": 179,
+      "origin": "source"
+    },
+    {
+      "phrase": "Ryū-no-Ibuki",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "RyūHa",
+      "count": 4,
+      "origin": "source"
+    },
+    {
+      "phrase": "Ryūshin",
+      "count": 5,
+      "origin": "source"
+    },
+    {
+      "phrase": "Ryūtō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Sakan",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Sakan no midare",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Samidare",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Satō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Satsuki Ame",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "saya",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Sayu dome",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "sdkbudo",
+      "count": 1,
+      "origin": "source"
+    },
+    {
+      "phrase": "Seichūtō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Seigan",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Seiryūkai",
+      "count": 34,
+      "origin": "source"
+    },
+    {
+      "phrase": "Seiryūkai-Europe",
+      "count": 5,
+      "origin": "source"
+    },
+    {
+      "phrase": "Seitei Jōdō",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "seiteigata",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "seiza",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "seminariobudo",
+      "count": 3,
+      "origin": "source"
+    },
+    {
+      "phrase": "Sempai",
+      "count": 6,
+      "origin": "source"
+    },
+    {
+      "phrase": "Sengachi",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "senpai",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Sensei",
+      "count": 257,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shamen",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Shamen no midare",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Shiaikuchi",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Shiatsu",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "shidachi",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Shihan",
+      "count": 55,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shihogiri",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Shimizu",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Shimomura-ha",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Shin shin",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Shinden",
+      "count": 16,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shinden-ryū",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shindō",
+      "count": 6,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shindō Musō-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Shinmyōken",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Shinobu",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Shintō",
+      "count": 139,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shintō Kasumi-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Shintō Musō-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Shintō-ryū",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shintō-ryū kenjutsu",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "shisei",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Shiten-ryū",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Sho",
+      "count": 5,
+      "origin": "source"
+    },
+    {
+      "phrase": "Sho-mokuroku",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Shōchi-ryū",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shōden",
+      "count": 51,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shōdō",
+      "count": 15,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shohattō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "shōmen",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Shōmokuroku",
+      "count": 50,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shumeikai",
+      "count": 7,
+      "origin": "source"
+    },
+    {
+      "phrase": "Shūri",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Sintō",
+      "count": 1,
+      "origin": "source"
+    },
+    {
+      "phrase": "SMR",
+      "count": 157,
+      "origin": "source"
+    },
+    {
+      "phrase": "Sodesurigaeshi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Sodome",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "sōjutsu",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Somakuri",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Sosuishi-ryū",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "sotai dosa",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "suigetsu",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Suio-ryū",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "summergasshuku",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Sunegakoi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "sutekki-jutsu",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "sutemi",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "suwari-waza",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Tachi otoshi",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Tachi otoshi no midare",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Tachi Uchi-no-Kurai",
+      "count": 405,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "tachi-waza",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "tachihiza",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Tai",
+      "count": 7,
+      "origin": "source"
+    },
+    {
+      "phrase": "Tai atari",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Tai hazushi uchi",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Tai hazushi uchi hidari",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Tai hazushi uchi migi",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Taichi",
+      "count": 8,
+      "origin": "source"
+    },
+    {
+      "phrase": "Taisha",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Takaji",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Takenouchi Santo-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Takiotoshi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Tanashita",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "tandoku dosa",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Tanimura-ha",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "tanjō",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Tanjōjutsu",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Tanren",
+      "count": 1,
+      "origin": "source"
+    },
+    {
+      "phrase": "tantō",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "tatehiza",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Tendō-ryū",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "tenouchi",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Tenshin",
+      "count": 15,
+      "origin": "source"
+    },
+    {
+      "phrase": "Tenshin Shōden Katori Shintō-ryū",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Tenshinshō-den",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "tessen",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Torabashiiri",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Toraissoku",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Towaki",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Tozume",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Tsuba wari",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Tsubamegaeshi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Tsukekomi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Tsuki dashi",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Tsuki hazushi uchi",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Tsuki zue",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Tsukikage",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Tsume Iai-no-Kurai",
+      "count": 405,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Tsumeiai-no-Kurai",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Uchi tsuke",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Uchida-ryū",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Uchida-ryū tanjōjutsu",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "uchidachi",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Uchiwake",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ukan",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Ukeire",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Ukenagashi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Ukigumo",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Ura",
+      "count": 406,
+      "origin": "curated"
+    },
+    {
+      "phrase": "Urokogaeshi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Ushiro zue",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Utō",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Wado-ryū",
+      "count": 1,
+      "origin": "source"
+    },
+    {
+      "phrase": "wakizashi",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Yaegaki",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Yamaoroshi",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Yamiuchi",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Yokogiri dome",
+      "count": 405,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "Yokogumo",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Yoseikan",
+      "count": 13,
+      "origin": "source"
+    },
+    {
+      "phrase": "Yotsuya",
+      "count": 2,
+      "origin": "source"
+    },
+    {
+      "phrase": "Yukichigai",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Yukitsure",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    },
+    {
+      "phrase": "Yumemakura",
+      "count": 406,
+      "origin": "smr_jo_kata_phrases"
+    },
+    {
+      "phrase": "zanshin",
+      "count": 406,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Zen Nihon Kendō Renmei",
+      "count": 405,
+      "origin": "smr_wikipedia_phrases"
+    },
+    {
+      "phrase": "Zetsumyōken",
+      "count": 406,
+      "origin": "muso_shinden_ryu_phrases"
+    }
   ]
 }

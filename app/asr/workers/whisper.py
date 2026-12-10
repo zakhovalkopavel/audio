@@ -48,6 +48,10 @@ def iter_segments(
         else:
             multilingual = True
 
+    resume_after_sec = float(_kwargs.get("resume_after_sec") or 0.0)
+    start_index = int(_kwargs.get("start_index") or 0)
+    on_chunk_done = _kwargs.get("on_chunk_done")
+
     yield from whisper_iter_segments(
         audio_path,
         model_size=model_size,
@@ -57,4 +61,7 @@ def iter_segments(
         multilingual=multilingual,
         initial_prompt=initial_prompt,
         hotwords=hotwords,
+        resume_after_sec=resume_after_sec,
+        start_index=start_index,
+        on_chunk_done=on_chunk_done,
     )
