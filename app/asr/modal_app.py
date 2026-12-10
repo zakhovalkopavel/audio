@@ -118,12 +118,19 @@ def remote_transcribe(
                 }
 
 
-def _resolve_modal_cls(class_name: str, *, model_id: str):
-    """Look up Modal class; if missing, deploy the app then retry."""
+def _hydrate_modal_cls(class_name: str):
+    """from_name is lazy — force hydrate so missing apps raise here."""
     import modal
 
+    cls = modal.Cls.from_name(APP_NAME, class_name)
+    cls.hydrate()
+    return cls
+
+
+def _resolve_modal_cls(class_name: str, *, model_id: str):
+    """Look up Modal class; if missing, deploy the app then retry."""
     try:
-        return modal.Cls.from_name(APP_NAME, class_name)
+        return _hydrate_modal_cls(class_name)
     except Exception as first_exc:  # noqa: BLE001
         print(
             f"Modal image {APP_NAME}/{class_name} not deployed "
@@ -139,7 +146,7 @@ def _resolve_modal_cls(class_name: str, *, model_id: str):
                 f"Fix MODAL_TOKEN_* / network, or run: make asr-deploy MODEL={model_id}"
             ) from first_exc
         try:
-            return modal.Cls.from_name(APP_NAME, class_name)
+            return _hydrate_modal_cls(class_name)
         except Exception as second_exc:  # noqa: BLE001
             raise RuntimeError(
                 f"Modal app {APP_NAME!r} / {class_name} still missing after deploy. "
@@ -180,6 +187,11 @@ def _run_worker(
     from app.asr.registry import MODELS
 
     spec = MODELS[model_id]
+    if not spec.implemented:
+        raise NotImplementedError(
+            f"{spec.display_name} ({spec.id}) is deployed on Modal as a placeholder "
+            "but the worker is not wired yet. Pick whisper-large-v3 or leave model=auto."
+        )
     worker = _load_worker(spec)
     with tempfile.TemporaryDirectory() as tmp:
         path = P(tmp) / (filename or "audio.wav")
@@ -209,10 +221,36 @@ try:
         .add_local_python_source("app")
     )
 
+    _qwen_asr_ver = os.environ.get("QWEN_ASR_VERSION", "").strip()
+    _qwen_asr_pkg = (
+        f"qwen-asr=={_qwen_asr_ver}" if _qwen_asr_ver else "qwen-asr"
+    )
     qwen_image = (
         modal.Image.debian_slim(python_version="3.12")
         .apt_install("ffmpeg")
-        .pip_install("torch", "transformers", "accelerate", "numpy", "soundfile")
+        .pip_install(
+            _qwen_asr_pkg,
+            "torch",
+            "torchaudio",
+            "transformers",
+            "accelerate",
+            "numpy",
+            "soundfile",
+        )
+        .env(
+            {
+                "QWEN_ASR_MODEL": os.environ.get(
+                    "QWEN_ASR_MODEL", "Qwen/Qwen3-ASR-1.7B"
+                ),
+                "QWEN_ALIGNER_MODEL": os.environ.get(
+                    "QWEN_ALIGNER_MODEL", "Qwen/Qwen3-ForcedAligner-0.6B"
+                ),
+                "QWEN_MAX_NEW_TOKENS": os.environ.get(
+                    "QWEN_MAX_NEW_TOKENS", "2048"
+                ),
+                "DEVICE": "cuda",
+            }
+        )
         .add_local_python_source("app")
     )
 
@@ -263,6 +301,10 @@ try:
         @modal.enter()
         def setup(self) -> None:
             self.model_id = "qwen3-asr-1.7b"
+            # Warm weights into GPU memory on container start
+            from app.asr.workers.qwen3 import get_qwen_model
+
+            get_qwen_model()
 
         @modal.method()
         def transcribe(

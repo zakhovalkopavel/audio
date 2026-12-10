@@ -34,7 +34,7 @@ Interactive ASR also lets you pick a concrete model (`auto` or id) and runtime (
 | Model | Full set? | Notes |
 |-------|-----------|--------|
 | Cohere Transcribe 2 | No | Missing `ru`, `uk`; **no** custom vocab |
-| Qwen3-ASR 1.7B | No | No `uk` on open weights |
+| Qwen3-ASR 1.7B | No | No `uk` on open weights; **ready** (Modal / local GPU via `qwen-asr`) |
 | IBM Granite Speech 5.0 2B | No | Missing `ru`, `uk` |
 | Whisper large-v3 | **Yes** | Working local path |
 | Google STT | **Yes** | Via `ASR_MODEL=google-stt` |
@@ -42,7 +42,7 @@ Interactive ASR also lets you pick a concrete model (`auto` or id) and runtime (
 ### Priority
 
 1. `cohere-transcribe-2` (stub — skipped until implemented)
-2. `qwen3-asr-1.7b` (stub)
+2. `qwen3-asr-1.7b` (**ready** — `qwen-asr` + ForcedAligner timestamps)
 3. `granite-speech-5.0-2b` (stub)
 4. `whisper-large-v3`
 

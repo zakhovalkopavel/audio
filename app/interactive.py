@@ -390,20 +390,25 @@ def pick_asr_model(
             (spec.id, spec.display_name, "not in priority path", accepts_dictionary(spec))
         )
 
-    # Dictionary selected → show dict-capable models first
-    if want_dict:
-        rows.sort(key=lambda r: (0 if r[3] else 1))
+    # Ready models first, then stubs; with a dictionary, dict-capable ready first
+    def _row_rank(row: tuple[str, str, str, bool]) -> tuple[int, int]:
+        mid, _name, _note, ok_dict = row
+        ready = 0 if MODELS[mid].implemented else 1
+        dict_rank = 0 if (not want_dict or ok_dict) else 1
+        return (ready, dict_rank)
+
+    rows.sort(key=_row_rank)
 
     print("\nASR model:")
     if want_dict:
         print(
             f"  dictionary selected → {dictionary_size_summary(dictionary)}\n"
-            "  tip: models that accept a dictionary are listed first; "
-            "auto prefers them. Cohere = dict=no."
+            "  tip: ready dict-capable models first; auto skips stubs. "
+            "Cohere = dict=no."
         )
         print("  0) auto (first eligible that accepts dictionary)")
     else:
-        print("  0) auto (first eligible by ASR_PRIORITY)")
+        print("  0) auto (first eligible by ASR_PRIORITY; stubs skipped)")
     for i, (mid, name, note, _ok) in enumerate(rows, start=1):
         spec = MODELS[mid]
         flags = [
@@ -426,10 +431,19 @@ def pick_asr_model(
         if idx == 0:
             return "auto"
         if 1 <= idx <= len(rows):
-            return rows[idx - 1][0]
+            chosen = rows[idx - 1][0]
+            if not MODELS[chosen].implemented:
+                print(
+                    f"{chosen} is a stub; using auto (next ready model) instead"
+                )
+                return "auto"
+            return chosen
         print("Invalid number; using auto")
         return "auto"
     if raw in MODELS:
+        if not MODELS[raw].implemented:
+            print(f"{raw} is a stub; using auto (next ready model) instead")
+            return "auto"
         return raw
     print(f"Unknown model {raw!r}; using auto")
     return "auto"

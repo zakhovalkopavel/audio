@@ -67,9 +67,13 @@ translate:
 	docker compose exec -it $(SERVICE) python -m app.cli translate --interactive
 
 asr-deploy:
+	@if ! docker compose ps --status running --services 2>/dev/null | grep -qx '$(SERVICE)'; then \
+		echo "Container is not running. Start it with: make up"; \
+		exit 1; \
+	fi
 	@set -a; [ -f .env ] && . ./.env; set +a; \
 	if [ -n "$${LIST:-}" ]; then \
-		PYTHONPATH=. python -m app.asr.deploy --list; \
+		docker compose exec $(SERVICE) python -m app.asr.deploy --list; \
 		exit 0; \
 	fi; \
 	if [ -z "$${MODAL_TOKEN_ID:-}" ] || [ -z "$${MODAL_TOKEN_SECRET:-}" ]; then \
@@ -77,7 +81,7 @@ asr-deploy:
 		exit 1; \
 	fi; \
 	if [ -n "$${MODEL:-}" ]; then \
-		PYTHONPATH=. python -m app.asr.deploy --model "$${MODEL}"; \
+		docker compose exec $(SERVICE) python -m app.asr.deploy --model "$${MODEL}"; \
 	else \
-		PYTHONPATH=. python -m app.asr.deploy; \
+		docker compose exec $(SERVICE) python -m app.asr.deploy; \
 	fi

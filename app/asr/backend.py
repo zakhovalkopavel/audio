@@ -106,6 +106,12 @@ def iter_asr_segments(
     )
     skip_log.extend(lang_notes)
 
+    if not spec.implemented:
+        raise RuntimeError(
+            f"ASR model {spec.id!r} is a worker stub (not implemented yet). "
+            "Pick whisper-large-v3 / google-stt, or leave model as auto."
+        )
+
     limit_check = verify_audio_for_model(spec, audio_path)
     skip_log.extend(limit_check.messages)
 

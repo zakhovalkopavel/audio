@@ -89,7 +89,7 @@ MODELS: dict[str, ModelSpec] = {
         dict_filename="qwen3_asr.json",
         multilingual_lid=True,
         worker="qwen3",
-        implemented=False,
+        implemented=True,
         modal_cls="Qwen3Asr17b",
         audio_limits=AudioLimits(
             max_request_seconds=1200.0,  # native single-pass cap
@@ -361,6 +361,21 @@ def select_model(
         if spec is None:
             raise ValueError(f"Unknown ASR model: {forced_id}")
         original_id = spec.id
+
+        if not spec.implemented:
+            log.append(
+                f"{spec.id} is a worker stub (not implemented yet) — "
+                "switching to best eligible model"
+            )
+            replacement = _first_eligible(
+                languages=languages,
+                autodetect=autodetect,
+                include_google=include_google,
+                log=log,
+                prefer_dictionary=prefer_dictionary,
+            )
+            log.append(f"auto-switched {original_id} → {replacement.id} (stub)")
+            return replacement, log
 
         if prefer_dictionary and not accepts_dictionary(spec):
             log.append(
